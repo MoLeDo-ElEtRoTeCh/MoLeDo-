@@ -1,6 +1,6 @@
-// APP VERSION: TSIMP v3.3
-// BUILD: TSIMP v3.3 - dois aparelhos sem apagar um ao outro + trava de segurança
-var APP_VERSION='TSIMP v3.3';
+// APP VERSION: TSIMP v3.4
+// BUILD: TSIMP v3.4 - App Check (só o site do app fala com o banco)
+var APP_VERSION='TSIMP v3.4';
 var DB={clientes:[],robos:[],lixeira:[],catalogo:[],defeitosCI:[],osSeq:0};
 
 var currentTab='clientes',fichaClienteId=null,ciQty=1,ciDefects={},ciTipo='cf';

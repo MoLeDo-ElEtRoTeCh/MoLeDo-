@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Trava de segurança: o app só carrega código e só conversa com os endereços desta lista -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://moledo-eletrotech.github.io https://api.qrserver.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://moledo-ia.moledoeletrotech.workers.dev https://southamerica-east1-moledo-eletrotech.cloudfunctions.net; frame-src https://moledo-eletrotech.firebaseapp.com; media-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://moledo-eletrotech.github.io https://api.qrserver.com; connect-src 'self' https://*.googleapis.com https://www.google.com https://www.gstatic.com https://moledo-ia.moledoeletrotech.workers.dev https://southamerica-east1-moledo-eletrotech.cloudfunctions.net; frame-src https://moledo-eletrotech.firebaseapp.com https://www.google.com https://www.recaptcha.net; media-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>MoLeDo ElEtRoTeCh</title>
@@ -30,7 +30,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <body>
 <script src="shared/auth/acesso.js"></script>
 <div id="app-header">
-  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.3</div>
+  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.4</div>
   <img src="https://moledo-eletrotech.github.io/MoLeDo-/logo.png" style="max-height:115px;width:auto;display:block;margin:0 auto;" alt="MoLeDo ElEtRoTeCh">
 </div>
 <div id="alert-banner"><div id="alert-pulse"></div><div id="alert-ticker-wrap"><div id="alert-ticker"><span id="alert-text"></span></div></div></div>
@@ -276,6 +276,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 import{initializeApp}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import{getFirestore,doc,getDoc,runTransaction}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import{getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
+import{initializeAppCheck,ReCaptchaV3Provider}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js';
 
 const firebaseConfig={
   apiKey:"AIzaSyBft8GBl62cjjloFXPD6YGWQ1ZGAj3-974",
@@ -287,6 +288,13 @@ const firebaseConfig={
 };
 
 const app=initializeApp(firebaseConfig);
+// App Check: o Google confere se quem está falando com o banco de dados é mesmo o site do app
+// (e não um programa de fora usando a chave pública). Vazio = desligado.
+const RECAPTCHA_SITE_KEY='';
+if(RECAPTCHA_SITE_KEY){
+  try{initializeAppCheck(app,{provider:new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY),isTokenAutoRefreshEnabled:true});}
+  catch(e){console.log('app check error',e);}
+}
 const db=getFirestore(app);
 const auth=getAuth(app);
 
