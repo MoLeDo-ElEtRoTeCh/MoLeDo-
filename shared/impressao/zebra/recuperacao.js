@@ -1,7 +1,3 @@
-function zebraAbrirConfirmacaoUsb(){
-  zebraLiberarEnviosConcluidos();renderEtiqueta();
-}
-
 function zebraFinalizarUsbSent(){
   zebraLiberarEnviosConcluidos();closeModal();renderEtiqueta();
 }

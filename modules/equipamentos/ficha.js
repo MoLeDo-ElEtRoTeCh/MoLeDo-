@@ -150,7 +150,6 @@ function abrirMenuRobo(roboId){
     '<button class="btn btn-close" onclick="closeModal();abrirNotaRapida(\''+roboId+'\')" style="justify-content:flex-start;padding:10px 14px;">📝 Nota Rápida</button>'+
     '<button class="btn btn-cyan" onclick="closeModal();gerarOS(\''+roboId+'\')" style="justify-content:flex-start;padding:10px 14px;">🖨️ Gerar OS</button>'+
     '<button class="btn" onclick="closeModal();gerarApresentacao(\''+roboId+'\')" style="justify-content:flex-start;padding:10px 14px;background:rgba(206,147,216,.15);border:1px solid rgba(206,147,216,.4);color:#ce93d8;">🎁 Folha de Apresentação</button>'+
-    '<button class="btn btn-primary" onclick="closeModal();abrirMoverTV(\''+roboId+'\')" style="justify-content:flex-start;padding:10px 14px;background:rgba(255,214,0,.15);border-color:rgba(255,214,0,.4);color:#ffd600;">📺 Mover para TV</button>'+
     '<button class="btn" onclick="closeModal();abrirLembrete(\''+roboId+'\')" style="justify-content:flex-start;padding:10px 14px;background:rgba(255,214,0,.08);border:1px solid rgba(255,214,0,.3);color:#ffd600;">🔔 Criar Lembrete</button>'+
     (r.status==='reparo'?'<button class="btn btn-del" onclick="closeModal();abrirCancelamento(\''+roboId+'\')" style="justify-content:flex-start;padding:10px 14px;">❌ Cancelar Reparo</button>':'')+
     '</div>'+

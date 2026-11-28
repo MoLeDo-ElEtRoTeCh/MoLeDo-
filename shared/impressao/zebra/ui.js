@@ -261,15 +261,6 @@ function imprimirUma(roboId){
   etqSel=[roboId];renderEtiqueta();solicitarImpressaoSelecionadas();
 }
 
-function zebraRenderErroCriacao(){
-  var history=zebraStorageRead('moledo_zebra_creation_errors_v1')||[];
-  var uid=typeof window._getPrintCurrentUid==='function'?window._getPrintCurrentUid():null;
-  var entry=history.slice().reverse().find(function(x){return x.uid===uid;});
-  if(!entry)return '';
-  var d=entry.creationError;
-  return '<div style="padding:12px;border:1px solid var(--orange);margin-bottom:10px;"><b>Última criação rejeitada — sem reenvio</b><p>HTTP '+esc(String(d.http))+' · '+esc(d.error)+'</p><small>UUID: '+esc(entry.jobId)+'</small><p>A tentativa foi encerrada. Uma nova impressão exige sua ação e um novo UUID.</p></div>';
-}
-
 function fecharEtiqueta(){
   document.getElementById('etq-overlay').classList.remove('open');
   renderEtiqueta();

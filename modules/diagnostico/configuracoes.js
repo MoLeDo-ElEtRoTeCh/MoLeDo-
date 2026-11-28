@@ -43,13 +43,6 @@ function renderConfigDiag(){
     '<div style="height:20px;"></div>';
 }
 
-function salvarAnthropicKey(){
-  var key=document.getElementById('cfg-anthropic-key').value.trim();
-  DB.anthropicKey=key;
-  saveDB();
-  showToast(key?'✅ Configuração de IA salva!':'✅ Chave removida.');
-}
-
 function renderConfigItem(item,tipo){
   tipo=tipo||'diag';
   return'<div class="config-item-card'+(item.ativo===false?' inativo':'')+'">'+

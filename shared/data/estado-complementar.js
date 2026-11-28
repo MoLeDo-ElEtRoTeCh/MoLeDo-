@@ -1,4 +1,3 @@
-
 var ZEBRA_BATCH_KEY='moledo_zebra_batch_bitmap_v1';
 var zebraTemplateImagePromise=null;
 var zebraBatchTimer=null;

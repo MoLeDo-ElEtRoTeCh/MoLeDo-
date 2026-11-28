@@ -22,14 +22,6 @@ var MODELOS_PAD=[
   'Positivo Robô Smart','Multilaser HO056','Mondial Robô',
   'X20 Pro','X20 Max','X20 i','X10+','X10','Mop 2c','S20','S40'
 ];
-var MSGS_WHATSAPP=[
-  {id:'pronto',label:'✅ Pronto p/ retirada',emoji:'✅',texto:'Olá, {nome}! 😊\n\nSeu robô *#{num} - {modelo}* está pronto para retirada! 🤖✅\n\nQualquer dúvida estamos à disposição! 🙏'},
-  {id:'bancada',label:'🔧 Entrou na bancada',emoji:'🔧',texto:'Olá, {nome}! 👋\n\nSeu robô *#{num} - {modelo}* acabou de entrar na bancada para reparo! 🔧🤖\n\nEm breve teremos novidades para você! 😊'},
-  {id:'diagnostico',label:'🔍 Diagnóstico pronto',emoji:'🔍',texto:'Olá, {nome}! 😊\n\nO diagnóstico do seu robô *#{num} - {modelo}* está pronto! 🔍✅\n\nEntramos em contato em breve com mais detalhes. 🙏'},
-  {id:'pecas',label:'⏳ Aguardando peça',emoji:'⏳',texto:'Olá, {nome}! 👋\n\nSeu robô *#{num} - {modelo}* está aguardando chegada de peças para concluir o reparo. ⏳🔧\n\nAssim que chegar damos continuidade! 😊'},
-  {id:'garantia',label:'🛡️ Garantia ativada',emoji:'🛡️',texto:'Olá, {nome}! 😊\n\nSeu robô *#{num} - {modelo}* saiu com *garantia de 90 dias*! 🛡️🤖\n\nQualquer problema pode nos chamar! 🙏✅'},
-  {id:'custom',label:'✏️ Mensagem personalizada',emoji:'✏️',texto:''}
-];
 var WA_LABELS={entrada:'📥 Entrada em bancada',retorno:'🔊 Retorno / diagnóstico',atraso:'⚠️ Desculpa pelo atraso',outro:'💬 Outra mensagem',cancelamento:'❌ Cancelamento',servicoPronto:'🏁 Serviço Pronto',diagnostico:'💊 Diagnóstico',cartao:'💳 Cartão',bancada:'🔧 Bancada',lembreteRetirada:'📦 Lembrete de retirada'};
 var CAT_PAD=[
   {cat:'🔋 Bateria / Carga',nome:'Bateria desbalanceada / célula fraca',diag:'Foi identificado possível desbalanceamento nas células da bateria ou célula com baixa capacidade.',acao:'Teste individual das células, balanceamento ou substituição da bateria.',obs:'Foi identificado comportamento irregular na bateria, podendo estar relacionado ao desbalanceamento interno das células. Será necessário realizar testes nas células e, dependendo do resultado, realizar balanceamento ou substituição da bateria.',valor:0,ativo:true},

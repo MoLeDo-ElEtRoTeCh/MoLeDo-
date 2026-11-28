@@ -24,7 +24,6 @@ function estadoCobranca(r,hoje){
   hoje=hoje||todayISO();if(c.dataPrometida===hoje)return 'vence_hoje';
   return c.dataPrometida<hoje?'atrasada':'proxima';
 }
-function cobrancaElegivel(r,hoje){var estado=estadoCobranca(r,hoje);return estado==='vence_hoje'||estado==='atrasada';}
 function cobrancaDisponivelNoAtendimento(r){return !!r&&(!!r.cobranca||((r.servicoPronto||r.dataServicoPronto||r.status==='garantia')&&!atendimentoPago(r)&&getValorCobravel(r)>0));}
 function indicadorCobrancaAtendimento(r){
   if(!r||(!r.cobranca&&!atendimentoPago(r)))return '';

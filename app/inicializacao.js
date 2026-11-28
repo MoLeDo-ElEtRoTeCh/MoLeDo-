@@ -1,26 +1,10 @@
-
-
-
-
-
 document.getElementById('modal-overlay').addEventListener('click',function(e){if(e.target===this)closeModal();});
-
-// ── AUTOCOMPLETE MODELO ──
-
-
-
-
-// ── WHATSAPP ──
 
 // ── BUSCA GERAL ──
 var buscaAberta=false;
 
-
 var _buscaTimer=null;
 
-
-
-// ── CONTADOR NO TOPO ──
 // ══════════════════════════════════════
 // 🔔 SISTEMA DE LEMBRETES
 // ══════════════════════════════════════
@@ -33,65 +17,10 @@ var LEMBRETE_TIPOS=[
   {id:'outro',label:'✏️ Outro'}
 ];
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // ══════════════════════════════════════
-
-
-
-
-
-
-
-
-
-
-
-var _osSel={};
-
-
-
-
-
-
-
-
-// ── NÚMERO OS SEQUENCIAL ──
-
 
 // ── RELATÓRIO ──
 var _relMes=null,_relValVisible=null,_relFiltro=null;
-var _relMesSel=_relMesSel||null;
-
-
-
-
-
-
-// ── CONFIG POR CATEGORIA (Check-in defeitos) ──
-
-
-
-// ── CONFIG POR CATEGORIA (Diagnóstico) ──
-
-
 
 // ── CHECKLIST SÓ A PLACA (Bancada) ──
 var CHECKLIST_PLACA=[
@@ -108,8 +37,6 @@ var CHECKLIST_PLACA=[
 ];
 var _bancadaModo='normal'; // 'normal' ou 'placa'
 
-
-var _bancadaItens={};
 var CHECKLIST_ITENS=[
   {id:'vassoura_central',nome:'Vassoura Central'},
   {id:'vassoura_lat_esq',nome:'Vassoura Lateral Esquerda'},
@@ -131,74 +58,8 @@ var CHECKLIST_ITENS=[
   {id:'est_cabo',nome:'Estação · Cabo de Energia'}
 ];
 
-
-
-
-
-
-
-
-
-
-
-
-// ── AGENDAMENTO DE RETIRADA ──
-
-
-
-
-// ── BACKUP GOOGLE DRIVE ──
-
-
-
-
-// ── MOVER NA TV PELO QR CODE ──
-
-
-
 // ── FILTRO CLIENTES ──
 var filtroCliente='todos';
-
-
-// ── AUTOCOMPLETE CHECK-IN ──
-
-
-
-
-// ── VENDEDOR INATIVO ──
-
-
-// ── CONFIG DEFEITOS CHECK-IN ──
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 loadDB();
 document.getElementById('ci-data').value=todayISO();

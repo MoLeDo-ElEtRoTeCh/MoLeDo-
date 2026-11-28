@@ -10,16 +10,31 @@ function estadoFiltroFila(r){
 
 function setFiltroFila(filtro){filtroFila=filtro;renderFila();}
 
+// Busca na aba Fila: número, OS, cliente, cliente final, modelo, SN ou telefone
+function normalizarBuscaFila(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();}
+function buscarFila(valor){_filaBusca=valor||'';renderFila();}
+function roboCombinaBuscaFila(r,q){
+  if(!q)return true;
+  var c=DB.clientes.find(function(x){return x.id===r.clienteId;});
+  var num=String(r.numVisual||'');
+  var campos=[
+    '#'+num.padStart(3,'0'),num,r.numOS,r.sn,r.modelo,descricaoEquipamento(r),r.nomeClienteFinal,
+    c?c.nome:'',c?String(c.whatsapp||'').replace(/\D/g,''):''
+  ];
+  return campos.some(function(v){return normalizarBuscaFila(v).indexOf(q)!==-1;});
+}
+
 function renderFila(){
   var el=document.getElementById('fila-list');
   var hoje=new Date();hoje.setHours(0,0,0,0);
-  var universo=DB.robos.filter(function(r){return r.status==='reparo';});
+  var qBusca=normalizarBuscaFila(_filaBusca);
+  var universo=DB.robos.filter(function(r){return r.status==='reparo'&&roboCombinaBuscaFila(r,qBusca);});
   var filtros=[['todos','TODOS'],['checkin','CHECK-IN'],['bancada','BANCADA'],['diagnostico','DIAGNÓSTICO'],['aguardando_peca','AGUARDANDO PEÇA'],['servico_pronto','SERVIÇO PRONTO']];
   var quantidades={todos:universo.length,checkin:0,bancada:0,diagnostico:0,aguardando_peca:0,servico_pronto:0};
   universo.forEach(function(r){quantidades[estadoFiltroFila(r)]++;});
   var barra='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">'+filtros.map(function(item){return'<button class="btn '+(filtroFila===item[0]?'btn-cyan':'btn-close')+'" style="flex:1;min-width:105px;justify-content:center;font-size:11px;" onclick="setFiltroFila(\''+item[0]+'\')">'+item[1]+' ('+quantidades[item[0]]+')</button>';}).join('')+'</div>';
   var todos=universo.filter(function(r){return filtroFila==='todos'||estadoFiltroFila(r)===filtroFila;}).sort(function(a,b){return a.dataEntrada<b.dataEntrada?-1:a.dataEntrada>b.dataEntrada?1:a.numVisual-b.numVisual;});
-  if(!todos.length){el.innerHTML=barra+'<div class="empty-state"><div class="empty-icon">🔧</div><p>Nenhum atendimento neste filtro.</p></div>';return;}
+  if(!todos.length){el.innerHTML=barra+'<div class="empty-state"><div class="empty-icon">🔧</div><p>'+(qBusca?'Nenhum atendimento encontrado para essa busca.':'Nenhum atendimento neste filtro.')+'</p></div>';return;}
   // Separar por categoria
   var criticos=[], proximoAtraso=[], agPeca=[], emAnalise=[], noPrazo=[];
   var aguardRetirada=[];

@@ -19,8 +19,17 @@ function executarMarcarEntregue(roboId){
   showToast('📦 Entrega confirmada!');
 }
 
-function marcarServicoPronto(roboId){
-  confirmarEntrega(roboId);
+// Oferece a mensagem de "serviço pronto" no WhatsApp quando o robô ainda não foi entregue
+function oferecerAvisoServicoPronto(roboId,pago){
+  var r=DB.robos.find(function(x){return x.id===roboId;});if(!r)return;
+  var c=DB.clientes.find(function(x){return x.id===r.clienteId;});if(!c||!c.whatsapp)return;
+  var num='#'+String(r.numVisual).padStart(3,'0');
+  openModal('<div class="modal-title">📱 Avisar o cliente?</div>'+
+    '<div style="font-size:13px;color:var(--text2);margin-bottom:16px;">Enviar para <strong style="color:var(--cyan);">'+esc(c.nome)+'</strong> a mensagem de serviço pronto do '+num+' ('+(pago?'já pago — envio ou retirada':'aguardando pagamento')+')?</div>'+
+    '<div class="modal-actions">'+
+    '<button class="btn btn-close" onclick="closeModal()">Agora não</button>'+
+    '<button class="btn btn-wa" onclick="confirmarServicoPronto(\''+roboId+'\','+(pago?'true':'false')+')">📱 Enviar mensagem</button>'+
+    '</div>');
 }
 
 function confirmarServicoPronto(roboId,pago){
@@ -51,7 +60,7 @@ function confirmarServicoPronto(roboId,pago){
   }
   r.servicoPronto=true;
   r.servicoProntoPago=pago;
-  r.dataServicoPronto=todayISO();
+  r.dataServicoPronto=r.dataServicoPronto||todayISO();
   if(!r.mensagens)r.mensagens=[];
   r.mensagens.push({data:todayISO(),tipo:'servicoPronto'});
   saveDB();closeModal();renderAll();
@@ -116,6 +125,8 @@ function executarEntrega(roboId,entregue,pago){
          !entregue&&pago?'💰 Pago! Alerta de entrega criado.':
          '⏳ Registrado! Alertas de cobrança e entrega criados.';
   showToast(msg);
+  // Ainda não entregue: oferece avisar o cliente no WhatsApp
+  if(!entregue)oferecerAvisoServicoPronto(roboId,pago===true);
   // Salva dados públicos no Firebase
   try{
     import('https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js').then(function(fs){

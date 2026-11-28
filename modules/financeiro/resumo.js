@@ -89,7 +89,6 @@ function abrirResumoFinanceiro(mesSel){
   }
   var mesLabel=meses[mesSel2-1]+' '+anoSel;
 
-  function iconeStatus(r){return iconeStatusFinanceiro(r);}
   function linhaRobo(r,cor){return linhaRoboFinanceiro(r,cor);}
 
   var msgEsposa='💵 *Resumo Financeiro MoLeDo — '+mesLabel+'*\n\n';

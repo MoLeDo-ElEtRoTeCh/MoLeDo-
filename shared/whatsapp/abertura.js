@@ -70,16 +70,6 @@ function reenviarWABancada(roboId){
   saveDB();showToast('🔧 WhatsApp bancada aberto!');
 }
 
-function enviarAtrasoDirecto(roboId){
-  var r=DB.robos.find(function(x){return x.id===roboId;});if(!r)return;
-  var c=DB.clientes.find(function(x){return x.id===r.clienteId;});if(!c)return;
-  var num=r.numOS||('#'+String(r.numVisual).padStart(3,'0'));
-  var msg=atendimentoSaudacao(c,'🙏')+(atendimentoEhVC(r,c)?textoEquipamento('Vim pedir desculpas pelo atraso no retorno sobre o robô do seu cliente *',r)+atendimentoClienteFinal(r,c)+'* (*'+num+' — '+esc(descricaoEquipamento(r)||'—')+'*).':textoEquipamento('Vim pedir desculpas pelo atraso no retorno sobre seu robô *',r)+num+' — '+esc(descricaoEquipamento(r)||'—')+'*.')+'\n\nEstamos trabalhando para resolver o mais breve possível e logo teremos novidades!\n\n_\n*MoLeDo ElEtRoTeCh*\nReparo é nossa linguagem · Tecnologia é nossa paixão_';
-  var wa=c.whatsapp.replace(/\D/g,'');
-  if(wa.length===11)wa='55'+wa;
-  window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(msg),'_blank');
-}
-
 function enviarWACancel(){
   if(!CD.motivo){alert('Selecione o motivo primeiro!');return;}
   var msg=document.getElementById('cancel-msg').value;

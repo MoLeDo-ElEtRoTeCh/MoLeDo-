@@ -1,6 +1,6 @@
-// APP VERSION: TSIMP v2.20
-// BUILD: TSIMP v2.20 - ficha pública sem telefone do cliente + data de entrega só quando entregue
-var APP_VERSION='TSIMP v2.20';
+// APP VERSION: TSIMP v3.0
+// BUILD: TSIMP v3.0 - busca na Fila + mensagem de serviço pronto de volta + limpeza de código morto
+var APP_VERSION='TSIMP v3.0';
 var DB={clientes:[],robos:[],lixeira:[],catalogo:[],defeitosCI:[],osSeq:0};
 
 var currentTab='clientes',fichaClienteId=null,ciQty=1,ciDefects={},ciTipo='cf';
@@ -15,7 +15,6 @@ var ZEBRA_PRINT_BASE='https://southamerica-east1-moledo-eletrotech.cloudfunction
 var ZEBRA_PRINTER_ID='zebra01';
 var ZEBRA_PENDING_KEY='moledo_zebra_pending_v1';
 var zebraPollTimer=null;
-var zebraPollInFlight=false;
 var zebraActionLocked=false;
 var zebraCooldownUntil=0;
 

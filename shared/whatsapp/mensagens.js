@@ -22,18 +22,6 @@ function atendimentoEhVC(r,c){return !!(r&&c&&c.tipo==='vc'&&String(r.nomeClient
 
 function atendimentoClienteFinal(r,c){return atendimentoEhVC(r,c)?String(r.nomeClienteFinal||'').trim():'';}
 
-function atendimentoRefRobo(r,c,num,modelo){
-  num=num||('#'+String(r&&r.numVisual||0).padStart(3,'0'));
-  modelo=modelo||String(r&&descricaoEquipamento(r)||'—');
-  if(atendimentoEhVC(r,c))return textoEquipamento('o robô do seu cliente *',r)+atendimentoClienteFinal(r,c)+'* (*'+num+' — '+esc(modelo)+'*)';
-  return textoEquipamento('seu robô *',r)+num+' — '+esc(modelo)+'*';
-}
-
-function atendimentoLinhaVC(r,c){
-  if(!atendimentoEhVC(r,c))return '';
-  return '👤 *Cliente final:* '+atendimentoClienteFinal(r,c)+'\n🤝 *Vendedor:* '+String(c.nome||'')+'\n\n';
-}
-
 function atendimentoSaudacao(c,emoji){return 'Olá, *'+String(c&&c.nome||'cliente')+'*! '+(emoji||'👋')+'\n\n';}
 
 function prefixoMensagemAtendimento(r,c,etapa){
