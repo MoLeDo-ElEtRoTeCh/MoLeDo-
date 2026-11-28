@@ -1,6 +1,6 @@
-// APP VERSION: TSIMP v2.18
-// BUILD: TSIMP v2.18 - busca sem perder foco + SN na bancada + camera SN no cadastro
-var APP_VERSION='TSIMP v2.18';
+// APP VERSION: TSIMP v2.19
+// BUILD: TSIMP v2.19 - nuvem só grava depois de carregar com sucesso
+var APP_VERSION='TSIMP v2.19';
 var DB={clientes:[],robos:[],lixeira:[],catalogo:[],defeitosCI:[],osSeq:0};
 
 var currentTab='clientes',fichaClienteId=null,ciQty=1,ciDefects={},ciTipo='cf';
