@@ -356,7 +356,14 @@ async function loadFromFirebase(){
     }else{
       hideSyncToast('✅ Pronto!');
     }
-  }catch(e){console.log('load error',e);hideSyncToast('⚠️ Erro na sincronização');}
+    // Só libera gravar na nuvem depois de carregar dela com sucesso.
+    nuvemCarregada=true;
+    if(document.documentElement.getAttribute('data-access-validado')==='sim')window._fbReady=true;
+  }catch(e){
+    console.log('load error',e);
+    window._fbReady=false;
+    hideSyncToast('⚠️ Não carregou da nuvem. Nada será salvo na nuvem até recarregar o app.');
+  }
   if(window.zebraRetomarPendente)setTimeout(function(){window.zebraRetomarPendente();},0);
 }
 window.loadFromFirebase=loadFromFirebase;
@@ -556,6 +563,7 @@ function addLogoutBtn(){
 let acessoSeq=0;
 let acessoExpiracao=null;
 let interfacePreparada=false;
+let nuvemCarregada=false;
 async function validarAcesso(user){
   const seq=++acessoSeq;
   clearTimeout(acessoExpiracao);
@@ -583,13 +591,15 @@ async function validarAcesso(user){
 function liberarAcessoValidado(){
   var overlay=document.getElementById('login-overlay');if(overlay)overlay.remove();
   var qrOverlay=document.getElementById('qr-escolha-overlay');if(qrOverlay)qrOverlay.remove();
-  window._fbReady=true;
   if(!interfacePreparada){
     interfacePreparada=true;
     addLogoutBtn();
     criarBotaoFlutuante();
     verificarBackupSemanal();
     loadFromFirebase();
+  }else if(nuvemCarregada){
+    // Revalidação (volta da internet / a cada 50 min): a nuvem já foi carregada nesta sessão.
+    window._fbReady=true;
   }
 }
 window._validarAcessoAtual=async function(){
@@ -602,7 +612,7 @@ onAuthStateChanged(auth,async function(user){
     liberarAcessoValidado();
   } else {
     // Não logado
-    ++acessoSeq;clearTimeout(acessoExpiracao);interfacePreparada=false;
+    ++acessoSeq;clearTimeout(acessoExpiracao);interfacePreparada=false;nuvemCarregada=false;
     window._bloquearAcesso('Faça login para acessar.');
     window._fbReady=false;
     if(window.zebraPararPolling)window.zebraPararPolling();
