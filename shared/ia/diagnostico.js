@@ -38,13 +38,9 @@ function processarIADiag(){
   +'9. Preserve nomes técnicos citados pelo técnico, corrigindo apenas erros evidentes de escrita quando o contexto for inequívoco. '
   +'10. Use o catálogo abaixo apenas como referência de nomenclatura. SEMPRE coloque catalogoId como null para os itens gerados pela IA. '
   +'Catálogo de referência (nomes e preços típicos — NÃO use preços se o técnico não citar valor): '+catalogoJson;
-  fetch('https://moledo-ia.moledoeletrotech.workers.dev/',{
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({
+  chamarWorkerIA({
       system:sysPrompt,
       input:input
-    })
   })
   .then(async function(r){
     var raw=await r.text();

@@ -15,11 +15,7 @@ function processarFotoSN(input){
     }
     showToast('📷 Código não identificado. Analisando a foto com IA...');
     return reduzirImagemSN(file,1800,0.88).then(function(dataUrl){
-      return fetch('https://moledo-ia.moledoeletrotech.workers.dev/',{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({modo:'leitura_sn',image:dataUrl})
-      });
+      return chamarWorkerIA({modo:'leitura_sn',image:dataUrl});
     });
   }).then(async function(resp){
     if(!resp)return null; // leitura local já resolveu
@@ -62,10 +58,7 @@ function processarFotoSNParaCampo(input,campoId,checkboxId){
     }
     showToast('📷 Código não identificado. Analisando a foto com IA...');
     return reduzirImagemSN(file,1800,0.88).then(function(dataUrl){
-      return fetch('https://moledo-ia.moledoeletrotech.workers.dev/',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({modo:'leitura_sn',image:dataUrl})
-      });
+      return chamarWorkerIA({modo:'leitura_sn',image:dataUrl});
     });
   }).then(async function(resp){
     if(!resp)return null;

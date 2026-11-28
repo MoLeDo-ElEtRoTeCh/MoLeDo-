@@ -11,7 +11,7 @@ function processarIACadastro(){
   var defeitos=(DB.defeitosCI||[]).filter(function(x){return x.ativo!==false;}).map(function(x){return x.nome;});
   var system='Extraia dados para preencher um cadastro de assistência técnica. Retorne APENAS JSON válido, sem markdown, neste formato: {"nomeCliente":"","whatsapp":"","tipoCliente":"cf","quantidade":1,"robos":[{"tipoEquipamento":"robo","sn":"","semSN":false,"modelo":"","voltagem":"—","defeitos":[],"observacao":"","observacaoInterna":"","outraAssistencia":false}]}. Valores permitidos: tipoCliente cf, vd ou vc. tipoEquipamento: robo, robo_base, robo_estacao, placa_robo, placa_estacao. voltagem: 110V, 220V, BIVOLT ou —. Use somente fatos falados. Não invente. Para defeitos, selecione somente nomes da lista quando houver correspondência clara; informação incerta fica em observacao. Lista de defeitos: '+JSON.stringify(defeitos);
   var st=document.getElementById('ia-cad-status');if(st)st.textContent='⏳ Interpretando cadastro...';
-  fetch('https://moledo-ia.moledoeletrotech.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system:system,input:texto})})
+  chamarWorkerIA({system:system,input:texto})
   .then(async function(r){var raw=await r.text();if(!r.ok)throw new Error(raw.substring(0,220));try{var d=JSON.parse(raw);return d.text||raw;}catch(e){return raw;}})
   .then(function(raw){var clean=String(raw||'').replace(/```json/gi,'').replace(/```/g,'').trim();var m=clean.match(/\{[\s\S]*\}/);if(!m)throw new Error('JSON não encontrado');var d=JSON.parse(m[0]);aplicarIACadastro(d);})
   .catch(function(e){if(st)st.innerHTML='<span style="color:#ff6b6b;">⚠️ '+esc(e.message||'Erro ao interpretar')+'</span>';});
