@@ -1,6 +1,6 @@
-// APP VERSION: TSIMP v3.0
-// BUILD: TSIMP v3.0 - busca na Fila + mensagem de serviço pronto de volta + limpeza de código morto
-var APP_VERSION='TSIMP v3.0';
+// APP VERSION: TSIMP v3.1
+// BUILD: TSIMP v3.1 - chave antiga removida + fichas sem telefone + grava só quando muda + WhatsApp sem &amp; + Sair seguro + imagens leves
+var APP_VERSION='TSIMP v3.1';
 var DB={clientes:[],robos:[],lixeira:[],catalogo:[],defeitosCI:[],osSeq:0};
 
 var currentTab='clientes',fichaClienteId=null,ciQty=1,ciDefects={},ciTipo='cf';

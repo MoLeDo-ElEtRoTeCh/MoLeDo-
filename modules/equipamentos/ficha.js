@@ -146,7 +146,7 @@ function abrirMenuRobo(roboId){
   var r=DB.robos.find(function(x){return x.id===roboId;});if(!r)return;
   var html='<div class="modal-title">☰ Mais Opções</div>'+
     '<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">'+
-    '<button class="btn btn-edit" onclick="closeModal();editarRobo(\''+roboId+textoEquipamento('\')" style="justify-content:flex-start;padding:10px 14px;">✏️ Editar Robô</button>',r)+
+    '<button class="btn btn-edit" onclick="closeModal();editarRobo(\''+roboId+'\')" style="justify-content:flex-start;padding:10px 14px;">✏️ '+textoEquipamento('Editar Robô',r)+'</button>'+
     '<button class="btn btn-close" onclick="closeModal();abrirNotaRapida(\''+roboId+'\')" style="justify-content:flex-start;padding:10px 14px;">📝 Nota Rápida</button>'+
     '<button class="btn btn-cyan" onclick="closeModal();gerarOS(\''+roboId+'\')" style="justify-content:flex-start;padding:10px 14px;">🖨️ Gerar OS</button>'+
     '<button class="btn" onclick="closeModal();gerarApresentacao(\''+roboId+'\')" style="justify-content:flex-start;padding:10px 14px;background:rgba(206,147,216,.15);border:1px solid rgba(206,147,216,.4);color:#ce93d8;">🎁 Folha de Apresentação</button>'+

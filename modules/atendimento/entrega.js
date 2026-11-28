@@ -42,7 +42,7 @@ function confirmarServicoPronto(roboId,pago){
   var msg;
   if(pago){
     msg=atendimentoSaudacao(c,'😊')+
-      (atendimentoEhVC(r,c)?textoEquipamento('O robô do seu cliente *',r)+atendimentoClienteFinal(r,c)+'* (*'+num+' — '+esc(descricaoEquipamento(r)||'—')+'*) está com o serviço concluído e pagamento confirmado! 🤖✅\n\n':textoEquipamento('Seu robô *',r)+num+' — '+esc(descricaoEquipamento(r)||'—')+'* está com o serviço concluído e pagamento confirmado! 🤖✅\n\n')+
+      (atendimentoEhVC(r,c)?textoEquipamento('O robô do seu cliente *',r,true)+atendimentoClienteFinal(r,c)+'* (*'+num+' — '+String(descricaoEquipamento(r)||'—')+'*) está com o serviço concluído e pagamento confirmado! 🤖✅\n\n':textoEquipamento('Seu robô *',r,true)+num+' — '+String(descricaoEquipamento(r)||'—')+'* está com o serviço concluído e pagamento confirmado! 🤖✅\n\n')+
       'Como prefere prosseguir?\n\n'+
       '📦 *Envio* — posso enviar pelo correio/motoboy\n'+
       '🚶 *Retirada* — pode buscar quando quiser\n\n'+
@@ -50,7 +50,7 @@ function confirmarServicoPronto(roboId,pago){
       '_*MoLeDo ElEtRoTeCh*\nReparo é nossa linguagem · Tecnologia é nossa paixão_';
   } else {
     msg=atendimentoSaudacao(c,'😊')+
-      (atendimentoEhVC(r,c)?textoEquipamento('Ótima notícia! O serviço do robô do seu cliente *',r)+atendimentoClienteFinal(r,c)+'* (*'+num+' — '+esc(descricaoEquipamento(r)||'—')+'*) foi concluído com sucesso! 🤖✅\n\n':textoEquipamento('Ótima notícia! O serviço do seu robô *',r)+num+' — '+esc(descricaoEquipamento(r)||'—')+'* foi concluído com sucesso! 🤖✅\n\n')+
+      (atendimentoEhVC(r,c)?textoEquipamento('Ótima notícia! O serviço do robô do seu cliente *',r,true)+atendimentoClienteFinal(r,c)+'* (*'+num+' — '+String(descricaoEquipamento(r)||'—')+'*) foi concluído com sucesso! 🤖✅\n\n':textoEquipamento('Ótima notícia! O serviço do seu robô *',r,true)+num+' — '+String(descricaoEquipamento(r)||'—')+'* foi concluído com sucesso! 🤖✅\n\n')+
       diagValor+'\n\n'+
       'Assim que o pagamento for confirmado, acertamos a retirada ou o envio! 😊\n\n'+
       'Qual forma fica melhor pra você?\n'+

@@ -27,7 +27,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <body>
 <script src="shared/auth/acesso.js"></script>
 <div id="app-header">
-  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.0</div>
+  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.1</div>
   <img src="https://moledo-eletrotech.github.io/MoLeDo-/logo.png" style="max-height:115px;width:auto;display:block;margin:0 auto;" alt="MoLeDo ElEtRoTeCh">
 </div>
 <div id="alert-banner"><div id="alert-pulse"></div><div id="alert-ticker-wrap"><div id="alert-ticker"><span id="alert-text"></span></div></div></div>
@@ -321,7 +321,17 @@ async function syncToFirebase(){
   try{
     await setDoc(doc(db,COL,DOC_ID),{dados:JSON.stringify(window.DB),updated:Date.now()});
     hideSyncToast('☁️ Salvo na nuvem!');
-  }catch(e){console.log('sync error',e);hideSyncToast('⚠️ Erro ao salvar na nuvem');}
+    return true;
+  }catch(e){console.log('sync error',e);hideSyncToast('⚠️ Erro ao salvar na nuvem');return false;}
+}
+
+// Ajustes únicos nos dados, feitos depois de carregar da nuvem com sucesso
+function executarMigracoesNuvem(){
+  if(!window._fbReady)return;
+  // Campo antigo de chave de IA: não é usado por nada e não deve ficar guardado
+  if(Object.prototype.hasOwnProperty.call(window.DB,'anthropicKey')){delete window.DB.anthropicKey;saveDB();}
+  // Fichas públicas antigas: remove o telefone do cliente
+  if(!window.DB.migracaoFichasSemTelefone&&typeof limparTelefoneFichasPublicas==='function')limparTelefoneFichasPublicas();
 }
 window.syncToFirebase=syncToFirebase;
 
@@ -359,6 +369,7 @@ async function loadFromFirebase(){
     // Só libera gravar na nuvem depois de carregar dela com sucesso.
     nuvemCarregada=true;
     if(document.documentElement.getAttribute('data-access-validado')==='sim')window._fbReady=true;
+    executarMigracoesNuvem();
   }catch(e){
     console.log('load error',e);
     window._fbReady=false;
@@ -552,10 +563,29 @@ function addLogoutBtn(){
     var btn=document.createElement('button');
     btn.id='btn-logout';btn.textContent='🔓 Sair';
     btn.style.cssText='background:rgba(255,23,68,.08);border:1px solid rgba(255,23,68,.25);color:#ff1744;border-radius:6px;padding:3px 9px;font-family:\'Rajdhani\',sans-serif;font-size:11px;font-weight:700;cursor:pointer;';
-    btn.onclick=function(){signOut(auth);};toolbar.appendChild(btn);
+    btn.onclick=sairComSeguranca;toolbar.appendChild(btn);
     header.appendChild(toolbar);
     renderContador();
   }
+}
+
+// Sair: salva na nuvem e só então apaga a cópia dos dados guardada neste aparelho.
+// Se a nuvem não confirmar, mantém os dados no aparelho para não perder nada.
+async function sairComSeguranca(){
+  var apagar=false;
+  if(window._fbReady){
+    apagar=await syncToFirebase();
+    if(!apagar&&!confirm('⚠️ Não foi possível salvar na nuvem agora.\n\nSair mesmo assim? Os dados ficam guardados neste aparelho.'))return;
+  }else if(!confirm('⚠️ Os dados deste aparelho não foram sincronizados com a nuvem.\n\nSair mesmo assim? Os dados ficam guardados neste aparelho.')){
+    return;
+  }
+  window._fbReady=false;
+  if(apagar){
+    try{localStorage.removeItem('moledo_v5');localStorage.removeItem('moledo_v4');}catch(e){}
+    window.DB={clientes:[],robos:[],lixeira:[],catalogo:[],defeitosCI:[],osSeq:0};
+  }
+  await signOut(auth);
+  if(apagar)location.reload();
 }
 
 let acessoSeq=0;

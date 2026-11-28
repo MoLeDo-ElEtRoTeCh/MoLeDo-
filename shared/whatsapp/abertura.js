@@ -40,8 +40,8 @@ function gerarOSSelecionadosWA(cId){
     var nomeCliente=c.nome;
     if(c.tipo==='vc'&&r.nomeClienteFinal)nomeCliente=r.nomeClienteFinal;
     var msg=L+'\n         📋 SERVIÇOS\n'+L+'\n';
-    if(c.tipo==='vc'&&r.nomeClienteFinal)msg+=textoEquipamento('Robô: ',r)+num+' — '+esc(descricaoEquipamento(r)||'—')+'\nVendedor: '+c.nome+'\nCliente: '+r.nomeClienteFinal+'\n'+l+'\n';
-    else msg+=textoEquipamento('Robô: ',r)+num+' — '+esc(descricaoEquipamento(r)||'—')+'\nCliente: '+nomeCliente+'\n'+l+'\n';
+    if(c.tipo==='vc'&&r.nomeClienteFinal)msg+=textoEquipamento('Robô: ',r,true)+num+' — '+String(descricaoEquipamento(r)||'—')+'\nVendedor: '+c.nome+'\nCliente: '+r.nomeClienteFinal+'\n'+l+'\n';
+    else msg+=textoEquipamento('Robô: ',r,true)+num+' — '+String(descricaoEquipamento(r)||'—')+'\nCliente: '+nomeCliente+'\n'+l+'\n';
     if(d.abertura>0){var na='Abertura/Diagnóst.';var va=fmtVal(d.abertura);var pa='';for(var i=0;i<Math.max(1,28-na.length-va.length);i++)pa+='.';msg+=na+pa+va+'\n';}
     if(d.itens&&d.itens.length)d.itens.forEach(function(it){var n=it.nome.length>18?it.nome.substring(0,18)+'..':it.nome;var v=fmtVal(it.preco);var p='';for(var i=0;i<Math.max(1,28-n.length-v.length);i++)p+='.';msg+=n+p+v+'\n';});
     if(d.avulso>0){var nav=(d.avulsoDesc||'Cobrança avulsa');nav=nav.length>18?nav.substring(0,18)+'..':nav;var vav=fmtVal(d.avulso);var pav='';for(var i=0;i<Math.max(1,28-nav.length-vav.length);i++)pav+='.';msg+=nav+pav+vav+'\n';}
@@ -87,7 +87,7 @@ function enviarLembreteRetirada(roboId){
   if(wa.length>=10&&!wa.startsWith('55'))wa='55'+wa;
   var nome=c.nome||'';
   var msg='Oi, '+nome+'! Tudo bem? 😊\n\n'+
-    (atendimentoEhVC(r,c)?textoEquipamento('Passando pra lembrar que o robô do seu cliente *',r)+atendimentoClienteFinal(r,c)+'* (*'+num+' — '+(descricaoEquipamento(r)||'')+'*) já está prontinho e ainda está aqui com a gente! 🤖✅\n\n':textoEquipamento('Passando pra lembrar que seu robô *',r)+num+' — '+(descricaoEquipamento(r)||'')+'* já está prontinho e ainda está aqui com a gente! 🤖✅\n\n')+
+    (atendimentoEhVC(r,c)?textoEquipamento('Passando pra lembrar que o robô do seu cliente *',r,true)+atendimentoClienteFinal(r,c)+'* (*'+num+' — '+(descricaoEquipamento(r)||'')+'*) já está prontinho e ainda está aqui com a gente! 🤖✅\n\n':textoEquipamento('Passando pra lembrar que seu robô *',r,true)+num+' — '+(descricaoEquipamento(r)||'')+'* já está prontinho e ainda está aqui com a gente! 🤖✅\n\n')+
     'Vamos acertar o pagamento e agendar a retirada (ou o envio)? 📦\n\n'+
     'Qualquer dúvida estou à disposição! 🙏\n\n'+
     '_*MoLeDo ElEtRoTeCh*\nReparo é nossa linguagem · Tecnologia é nossa paixão_';
@@ -119,9 +119,9 @@ function abrirWhatsApp(roboId){
   waMensagens={
     diagnostico:diagPronto?gerarMsgDiag(r,c):'',
     cartao:diagPronto?gerarMsgCartao(r):'',
-    pronto:atendimentoSaudacao(c,'😊')+(atendimentoEhVC(r,c)?textoEquipamento('O robô do seu cliente *',r)+atendimentoClienteFinal(r,c)+'* (*'+num+' — '+esc(descricaoEquipamento(r)||'—')+'*) está pronto para retirada! 🤖✅\n\n':textoEquipamento('Seu robô *',r)+num+' — '+esc(descricaoEquipamento(r)||'—')+'* está pronto para retirada! 🤖✅\n\n')+'Fique à vontade para combinar a retirada quando puder!\n\n_\n*MoLeDo ElEtRoTeCh*\nReparo é nossa linguagem · Tecnologia é nossa paixão_',
-    atraso:atendimentoSaudacao(c,'🙏')+(atendimentoEhVC(r,c)?textoEquipamento('Vim pedir desculpas pelo atraso no retorno sobre o robô do seu cliente *',r)+atendimentoClienteFinal(r,c)+'* (*'+num+' — '+esc(descricaoEquipamento(r)||'—')+'*).':textoEquipamento('Vim pedir desculpas pelo atraso no retorno sobre seu robô *',r)+num+' — '+esc(descricaoEquipamento(r)||'—')+'*.')+'\n\nEstamos trabalhando para resolver o mais breve possível e logo teremos novidades!\n\n_\n*MoLeDo ElEtRoTeCh*\nReparo é nossa linguagem · Tecnologia é nossa paixão_',
-    outro:atendimentoSaudacao(c,'👋')+(atendimentoEhVC(r,c)?textoEquipamento('Sobre o robô do seu cliente *',r)+atendimentoClienteFinal(r,c)+'* (*'+num+' — '+esc(descricaoEquipamento(r)||'—')+'*):\n\n':'')+'[Digite sua mensagem aqui]\n\n_\n*MoLeDo ElEtRoTeCh*\nReparo é nossa linguagem · Tecnologia é nossa paixão_'
+    pronto:atendimentoSaudacao(c,'😊')+(atendimentoEhVC(r,c)?textoEquipamento('O robô do seu cliente *',r,true)+atendimentoClienteFinal(r,c)+'* (*'+num+' — '+String(descricaoEquipamento(r)||'—')+'*) está pronto para retirada! 🤖✅\n\n':textoEquipamento('Seu robô *',r,true)+num+' — '+String(descricaoEquipamento(r)||'—')+'* está pronto para retirada! 🤖✅\n\n')+'Fique à vontade para combinar a retirada quando puder!\n\n_\n*MoLeDo ElEtRoTeCh*\nReparo é nossa linguagem · Tecnologia é nossa paixão_',
+    atraso:atendimentoSaudacao(c,'🙏')+(atendimentoEhVC(r,c)?textoEquipamento('Vim pedir desculpas pelo atraso no retorno sobre o robô do seu cliente *',r,true)+atendimentoClienteFinal(r,c)+'* (*'+num+' — '+String(descricaoEquipamento(r)||'—')+'*).':textoEquipamento('Vim pedir desculpas pelo atraso no retorno sobre seu robô *',r,true)+num+' — '+String(descricaoEquipamento(r)||'—')+'*.')+'\n\nEstamos trabalhando para resolver o mais breve possível e logo teremos novidades!\n\n_\n*MoLeDo ElEtRoTeCh*\nReparo é nossa linguagem · Tecnologia é nossa paixão_',
+    outro:atendimentoSaudacao(c,'👋')+(atendimentoEhVC(r,c)?textoEquipamento('Sobre o robô do seu cliente *',r,true)+atendimentoClienteFinal(r,c)+'* (*'+num+' — '+String(descricaoEquipamento(r)||'—')+'*):\n\n':'')+'[Digite sua mensagem aqui]\n\n_\n*MoLeDo ElEtRoTeCh*\nReparo é nossa linguagem · Tecnologia é nossa paixão_'
   };
   var histHtml='';
   if(r.mensagens.length)histHtml='<div class="wa-hist"><div class="wa-hist-title">📋 Histórico</div>'+r.mensagens.slice().reverse().map(function(m){return'<div class="wa-hist-item">'+fmtData(m.data)+' — '+(WA_LABELS[m.tipo]||m.tipo)+'</div>';}).join('')+'</div>';
@@ -153,7 +153,7 @@ function abrirWhatsApp(roboId){
       '<button type="button" class="parcela-btn'+(waParcela===-1?' sel':'')+'" onclick="setWAParcela(-1)">Débito</button>'+
       [1,2,3,4,5,6,7,8].map(function(n){return'<button type="button" class="parcela-btn'+(waParcela===n?' sel':'')+'" onclick="setWAParcela('+n+')">'+n+'x</button>';}).join('')+
     '</div></div>':'')+
-    '<div class="form-group"><label class="form-label">Mensagem</label><textarea id="wa-msg" class="form-input" style="min-height:140px;font-size:13px;">'+msgAtual+'</textarea></div>'+
+    '<div class="form-group"><label class="form-label">Mensagem</label><textarea id="wa-msg" class="form-input" style="min-height:140px;font-size:13px;">'+esc(msgAtual)+'</textarea></div>'+
     '<div class="modal-actions"><button class="btn btn-close" onclick="closeModal()">Fechar</button>'+
     '<button class="btn btn-wa" onclick="enviarWA(\''+esc(c.whatsapp)+'\',\''+roboId+'\')">📲 Abrir no WhatsApp</button></div>');
 }
