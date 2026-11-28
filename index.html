@@ -2,6 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<!-- Trava de segurança: o app só carrega código e só conversa com os endereços desta lista -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://moledo-eletrotech.github.io https://api.qrserver.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://moledo-ia.moledoeletrotech.workers.dev https://southamerica-east1-moledo-eletrotech.cloudfunctions.net; frame-src https://moledo-eletrotech.firebaseapp.com; media-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>MoLeDo ElEtRoTeCh</title>
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230a0c10'/%3E%3C!-- corpo circular roomba --%3E%3Ccircle cx='96' cy='110' r='65' fill='%23111520' stroke='%2300e5ff' stroke-width='5'/%3E%3C!-- bump sensor frente --%3E%3Cpath d='M55 58 Q96 30 137 58' stroke='%2300e5ff' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C!-- anel interno --%3E%3Ccircle cx='96' cy='110' r='30' fill='none' stroke='rgba(0,229,255,0.3)' stroke-width='3'/%3E%3C!-- botão power --%3E%3Ccircle cx='96' cy='110' r='14' fill='%2300e5ff'/%3E%3Cpath d='M96 100 L96 108' stroke='%230a0c10' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='96' cy='113' r='3' fill='%230a0c10'/%3E%3C!-- sensores IR --%3E%3Ccircle cx='46' cy='110' r='6' fill='%2300e5ff' opacity='0.7'/%3E%3Ccircle cx='146' cy='110' r='6' fill='%2300e5ff' opacity='0.7'/%3E%3C!-- rodas --%3E%3Crect x='28' y='140' width='22' height='12' rx='5' fill='%23007ea8'/%3E%3Crect x='142' y='140' width='22' height='12' rx='5' fill='%23007ea8'/%3E%3C!-- escova lateral --%3E%3Cline x1='55' y1='158' x2='30' y2='180' stroke='%2300e5ff' stroke-width='4' opacity='0.7'/%3E%3Cline x1='46' y1='155' x2='22' y2='168' stroke='%2300e5ff' stroke-width='3' opacity='0.5'/%3E%3C/svg%3E">
@@ -27,7 +30,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <body>
 <script src="shared/auth/acesso.js"></script>
 <div id="app-header">
-  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.2</div>
+  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.3</div>
   <img src="https://moledo-eletrotech.github.io/MoLeDo-/logo.png" style="max-height:115px;width:auto;display:block;margin:0 auto;" alt="MoLeDo ElEtRoTeCh">
 </div>
 <div id="alert-banner"><div id="alert-pulse"></div><div id="alert-ticker-wrap"><div id="alert-ticker"><span id="alert-text"></span></div></div></div>
@@ -167,6 +170,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
     <div class="sync-dots" style="margin-top:10px"><span></span><span></span><span></span></div>
   </div>
 </div>
+<script src="shared/data/mesclagem.js"></script>
 <script src="shared/utils/datas.js"></script>
 <script src="shared/utils/moeda.js"></script>
 <script src="shared/utils/identificadores.js"></script>
@@ -270,7 +274,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <!-- FIREBASE -->
 <script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
-import{getFirestore,doc,getDoc,setDoc}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
+import{getFirestore,doc,getDoc,runTransaction}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import{getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 
 const firebaseConfig={
@@ -317,14 +321,97 @@ window._fazerLogin=async function(){
   }
 };
 
-async function syncToFirebase(){
+// ── DOIS APARELHOS AO MESMO TEMPO ──
+// textoNuvem = os dados exatamente como estavam na nuvem da última vez que este aparelho viu.
+// Antes de gravar, o app confere se a nuvem mudou (outro aparelho salvou). Se mudou,
+// junta as duas versões (shared/data/mesclagem.js) em vez de apagar o que o outro fez.
+let textoNuvem=null;
+let salvandoNuvem=null;
+let salvarNuvemDeNovo=false;
+let nuvemPendente=false;
+
+// Aplica neste aparelho uma versão juntada, sem perder o que foi mexido enquanto salvava
+function aplicarDadosJuntados(enviado,juntado){
+  var atual=JSON.parse(JSON.stringify(window.DB));
+  window.DB=mesclarDados(enviado,atual,juntado);
+  if(window.DB.taxas)Object.assign(window.TAXAS,window.DB.taxas);
+  try{localStorage.setItem('moledo_v5',JSON.stringify(window.DB));}catch(e){}
+  try{window.renderAll();}catch(e){console.log('render error',e);}
+  var rep=mesclaNumerosRepetidos(window.DB);
+  if(rep.length)showToast('⚠️ Confira: robôs com o mesmo número #'+rep.join(', #'),9000);
+}
+
+async function gravarNaNuvem(){
   showSyncToast('Salvando na nuvem','sincronizando dados...');
   try{
-    await setDoc(doc(db,COL,DOC_ID),{dados:JSON.stringify(window.DB),updated:Date.now()});
-    hideSyncToast('☁️ Salvo na nuvem!');
+    var ref=doc(db,COL,DOC_ID);
+    var enviado=JSON.parse(JSON.stringify(window.DB));
+    var res=await runTransaction(db,async function(tx){
+      var snap=await tx.get(ref);
+      var final=enviado,juntou=false;
+      if(snap.exists()){
+        var remotoTexto=snap.data().dados;
+        if(remotoTexto!==textoNuvem){
+          var base=textoNuvem?JSON.parse(textoNuvem):undefined;
+          final=mesclarDados(base,enviado,JSON.parse(remotoTexto));
+          juntou=true;
+        }
+      }
+      var texto=JSON.stringify(final);
+      tx.set(ref,{dados:texto,updated:Date.now()});
+      return {texto:texto,final:final,juntou:juntou};
+    });
+    textoNuvem=res.texto;
+    nuvemPendente=false;
+    if(res.juntou){
+      aplicarDadosJuntados(enviado,res.final);
+      hideSyncToast('☁️ Salvo! Juntei com as mudanças do outro aparelho.');
+    }else{
+      hideSyncToast('☁️ Salvo na nuvem!');
+    }
     return true;
-  }catch(e){console.log('sync error',e);hideSyncToast('⚠️ Erro ao salvar na nuvem');return false;}
+  }catch(e){
+    console.log('sync error',e);
+    nuvemPendente=true;
+    hideSyncToast('⚠️ Erro ao salvar na nuvem. Vou tentar de novo quando a internet voltar.');
+    return false;
+  }
 }
+
+// Uma gravação por vez. Se pedirem outra no meio, grava de novo no final.
+async function syncToFirebase(){
+  if(salvandoNuvem){salvarNuvemDeNovo=true;return salvandoNuvem;}
+  salvandoNuvem=(async function(){
+    var ok;
+    do{salvarNuvemDeNovo=false;ok=await gravarNaNuvem();}while(ok&&salvarNuvemDeNovo);
+    return ok;
+  })();
+  try{return await salvandoNuvem;}finally{salvandoNuvem=null;}
+}
+
+// Ao voltar para o app (ou a internet voltar), busca o que o outro aparelho salvou
+async function atualizarDaNuvem(){
+  if(!window._fbReady||salvandoNuvem)return;
+  if(nuvemPendente){syncToFirebase();return;}
+  var aberto=document.getElementById('modal-overlay');
+  if(aberto&&aberto.classList.contains('open'))return; // não mexe enquanto um formulário está aberto
+  try{
+    var snap=await getDoc(doc(db,COL,DOC_ID));
+    if(!snap.exists()||!window._fbReady||salvandoNuvem)return;
+    var remotoTexto=snap.data().dados;
+    if(remotoTexto===textoNuvem)return;
+    var base=textoNuvem?JSON.parse(textoNuvem):undefined;
+    var atual=JSON.parse(JSON.stringify(window.DB));
+    var remoto=JSON.parse(remotoTexto);
+    var juntado=mesclarDados(base,atual,remoto);
+    textoNuvem=remotoTexto;
+    aplicarDadosJuntados(atual,juntado);
+    showToast('🔄 Dados atualizados com o outro aparelho');
+    if(JSON.stringify(window.DB)!==remotoTexto)syncToFirebase();
+  }catch(e){console.log('refresh error',e);}
+}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')atualizarDaNuvem();});
+window.addEventListener('online',function(){setTimeout(atualizarDaNuvem,1500);});
 
 // Ajustes únicos nos dados, feitos depois de carregar da nuvem com sucesso
 function executarMigracoesNuvem(){
@@ -341,7 +428,8 @@ async function loadFromFirebase(){
   try{
     var snap=await getDoc(doc(db,COL,DOC_ID));
     if(snap.exists()){
-      var dados=JSON.parse(snap.data().dados);
+      textoNuvem=snap.data().dados;
+      var dados=JSON.parse(textoNuvem);
       window.DB=dados;
       if(!window.DB.clientes)window.DB.clientes=[];
       if(!window.DB.robos)window.DB.robos=[];
@@ -641,7 +729,7 @@ onAuthStateChanged(auth,async function(user){
     liberarAcessoValidado();
   } else {
     // Não logado
-    ++acessoSeq;clearTimeout(acessoExpiracao);interfacePreparada=false;nuvemCarregada=false;
+    ++acessoSeq;clearTimeout(acessoExpiracao);interfacePreparada=false;nuvemCarregada=false;textoNuvem=null;nuvemPendente=false;
     window._bloquearAcesso('Faça login para acessar.');
     window._fbReady=false;
     if(window.zebraPararPolling)window.zebraPararPolling();

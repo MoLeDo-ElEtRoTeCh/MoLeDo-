@@ -1,6 +1,6 @@
-// APP VERSION: TSIMP v3.2
-// BUILD: TSIMP v3.2 - IA só responde ao dono logado (comprovante do Firebase)
-var APP_VERSION='TSIMP v3.2';
+// APP VERSION: TSIMP v3.3
+// BUILD: TSIMP v3.3 - dois aparelhos sem apagar um ao outro + trava de segurança
+var APP_VERSION='TSIMP v3.3';
 var DB={clientes:[],robos:[],lixeira:[],catalogo:[],defeitosCI:[],osSeq:0};
 
 var currentTab='clientes',fichaClienteId=null,ciQty=1,ciDefects={},ciTipo='cf';
