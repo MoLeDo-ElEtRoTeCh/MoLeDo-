@@ -129,10 +129,9 @@ function executarEntrega(roboId,entregue,pago){
           tipoEquipamento:r.tipoEquipamento||'robo',nomeTipoEquipamento:r.nomeTipoEquipamento||'',
           voltagem:r.voltagem||'',
           dataEntrada:r.dataEntrada||'',
-          dataEntrega:hoje,
+          dataEntrega:entregue?hoje:'',
           garantiaAte:r.garantiaAte,
           itens:r.bancada&&r.bancada.itens?r.bancada.itens:{},
-          whatsapp:c?c.whatsapp:'',
           updatedAt:Date.now()
         };
         fs.setDoc(fs.doc(db2,'publico',roboId),dadosPub).catch(function(e){console.log('pub err',e);});

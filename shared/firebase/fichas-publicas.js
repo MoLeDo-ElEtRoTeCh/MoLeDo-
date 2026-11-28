@@ -44,7 +44,6 @@ function republicarFichaPublica(roboId){
           dataEntrega:r.dataEntrega||'',
           garantiaAte:r.garantiaAte||'',
           itens:r.bancada&&r.bancada.itens?r.bancada.itens:{},
-          whatsapp:c?c.whatsapp:'',
           updatedAt:Date.now()
         };
         fs.setDoc(fs.doc(db2,'publico',roboId),dadosPub)

@@ -1,6 +1,6 @@
-// APP VERSION: TSIMP v2.19
-// BUILD: TSIMP v2.19 - nuvem só grava depois de carregar com sucesso
-var APP_VERSION='TSIMP v2.19';
+// APP VERSION: TSIMP v2.20
+// BUILD: TSIMP v2.20 - ficha pública sem telefone do cliente + data de entrega só quando entregue
+var APP_VERSION='TSIMP v2.20';
 var DB={clientes:[],robos:[],lixeira:[],catalogo:[],defeitosCI:[],osSeq:0};
 
 var currentTab='clientes',fichaClienteId=null,ciQty=1,ciDefects={},ciTipo='cf';
