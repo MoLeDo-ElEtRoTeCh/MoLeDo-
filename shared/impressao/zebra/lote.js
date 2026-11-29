@@ -83,7 +83,8 @@ async function zebraExecutarProximoLote(){
     else if(e&&e.data&&e.data.error==='printer_busy')zebraRegistrarEstadoImpressora('online','printer_busy');
     if(pending&&!creationResponseReceived&&zebraErroCriacaoDefinitivo(e)){
       zebraEncerrarCriacaoRejeitada(pending,zebraDiagnosticoPost(e));
-      showToast('Criação rejeitada: HTTP '+e.status+' / '+e.data.error+'. Nenhum reenvio.',9000);
+      if(e.data.error==='printer_offline')zebraAvisoImpressoraDesligada();
+      else showToast('Criação rejeitada: HTTP '+e.status+' / '+e.data.error+'. Nenhum reenvio.',9000);
       return;
     }
     zebraPausarLote(zebraErroMensagem(e));
@@ -92,6 +93,21 @@ async function zebraExecutarProximoLote(){
     if(pending&&pending.uid===window._getPrintCurrentUid())zebraAgendarPolling(2000);
     showToast('Lote parado. Consulte o mesmo UUID. Nenhum reenvio foi feito.',9000);
   }finally{zebraActionLocked=false;renderEtiqueta();}
+}
+
+// Aviso em português simples quando a ponte da Zebra (computador da oficina) está desligada.
+// A etiqueta não foi impressa e volta para "Não impressas"; nada é reenviado sozinho.
+function zebraAvisoImpressoraDesligada(){
+  openModal('<div class="modal-title">🖨️ A impressora não respondeu</div>'+
+    '<div style="font-size:14px;color:var(--text2);line-height:1.5;">'+
+      'A etiqueta <b>não foi impressa</b>. O computador da oficina, que leva as etiquetas até a Zebra, está desligado ou ainda ligando.<br><br>'+
+      '<b>O que fazer:</b><br>'+
+      '1. Confira se o <b>computador da oficina está ligado</b> e com internet.<br>'+
+      '2. Confira se a <b>Zebra está ligada</b> e no cabo USB.<br>'+
+      '3. Espere uns <b>5 minutos</b>: a ligação com a impressora volta sozinha.<br>'+
+      '4. Toque de novo no botão 🖨️ da etiqueta.'+
+    '</div>'+
+    '<div class="modal-actions"><button class="btn btn-cyan" onclick="closeModal()">Entendi</button></div>');
 }
 
 // Compatibility with old handlers: finished jobs are released without a dialog.

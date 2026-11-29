@@ -25,7 +25,7 @@ function zebraErroMensagem(e){
     not_allowed:'Seu usuário não está autorizado para esta Zebra.',
     job_id_conflict:'Conflito no identificador da impressão.',
     printer_busy:'A Zebra já possui um trabalho ativo. Aguarde.',
-    printer_offline:'O Pico/Zebra está offline no momento.',
+    printer_offline:'O computador da oficina (ligação com a Zebra) está desligado no momento.',
     payload_too_large:'Os dados da etiqueta excederam o limite.',
     method_not_allowed:'Método de comunicação inválido.',
     internal_error:'O serviço encontrou um erro interno. Não foi feito novo envio.',
