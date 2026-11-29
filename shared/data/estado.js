@@ -1,6 +1,6 @@
-// APP VERSION: TSIMP v3.4
-// BUILD: TSIMP v3.4 - App Check (só o site do app fala com o banco)
-var APP_VERSION='TSIMP v3.4';
+// APP VERSION: TSIMP v3.5
+// BUILD: TSIMP v3.5 - aviso claro quando a impressora não responde
+var APP_VERSION='TSIMP v3.5';
 var DB={clientes:[],robos:[],lixeira:[],catalogo:[],defeitosCI:[],osSeq:0};
 
 var currentTab='clientes',fichaClienteId=null,ciQty=1,ciDefects={},ciTipo='cf';
