@@ -1,6 +1,6 @@
-// APP VERSION: TSIMP v3.5
-// BUILD: TSIMP v3.5 - aviso claro quando a impressora não responde
-var APP_VERSION='TSIMP v3.5';
+// APP VERSION: TSIMP v3.6
+// BUILD: TSIMP v3.6 - avisos da secretária no app + notificação no celular
+var APP_VERSION='TSIMP v3.6';
 var DB={clientes:[],robos:[],lixeira:[],catalogo:[],defeitosCI:[],osSeq:0};
 
 var currentTab='clientes',fichaClienteId=null,ciQty=1,ciDefects={},ciTipo='cf';

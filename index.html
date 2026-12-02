@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Trava de segurança: o app só carrega código e só conversa com os endereços desta lista -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://moledo-eletrotech.github.io https://api.qrserver.com; connect-src 'self' https://*.googleapis.com https://www.google.com https://www.gstatic.com https://moledo-ia.moledoeletrotech.workers.dev https://southamerica-east1-moledo-eletrotech.cloudfunctions.net; frame-src https://moledo-eletrotech.firebaseapp.com https://www.google.com https://www.recaptcha.net; media-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://moledo-eletrotech.github.io https://api.qrserver.com; connect-src 'self' https://*.googleapis.com https://www.google.com https://www.gstatic.com https://moledo-ia.moledoeletrotech.workers.dev https://moledo-secretaria.moledoeletrotech.workers.dev https://southamerica-east1-moledo-eletrotech.cloudfunctions.net; frame-src https://moledo-eletrotech.firebaseapp.com https://www.google.com https://www.recaptcha.net; media-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>MoLeDo ElEtRoTeCh</title>
@@ -30,7 +30,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <body>
 <script src="shared/auth/acesso.js"></script>
 <div id="app-header">
-  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.5</div>
+  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.6</div>
   <img src="https://moledo-eletrotech.github.io/MoLeDo-/logo.png" style="max-height:115px;width:auto;display:block;margin:0 auto;" alt="MoLeDo ElEtRoTeCh">
 </div>
 <div id="alert-banner"><div id="alert-pulse"></div><div id="alert-ticker-wrap"><div id="alert-ticker"><span id="alert-text"></span></div></div></div>
@@ -210,6 +210,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <script src="modules/alertas/aguardando-peca.js"></script>
 <script src="modules/lembretes/lembretes.js"></script>
 <script src="modules/lembretes/verificacao.js"></script>
+<script src="modules/secretaria/avisos.js"></script>
 <script src="modules/financeiro/valores.js"></script>
 <script src="modules/financeiro/pagamentos.js"></script>
 <script src="modules/financeiro/cartoes.js"></script>
@@ -638,6 +639,14 @@ function addLogoutBtn(){
     btnLembrete.style.cssText='background:rgba(255,214,0,.08);border:1px solid rgba(255,214,0,.25);color:#ffd600;border-radius:6px;padding:3px 9px;font-size:13px;cursor:pointer;position:relative;';
     btnLembrete.onclick=abrirListaLembretes;
     toolbar.appendChild(btnLembrete);
+    // 📲 avisos da secretária (WhatsApp)
+    var btnSec=document.createElement('button');
+    btnSec.id='btn-secretaria';
+    btnSec.title='Atendimentos da secretária';
+    btnSec.innerHTML='📲<span class="tab-badge" id="badge-secretaria" style="display:none;position:absolute;top:-6px;right:-6px;"></span>';
+    btnSec.style.cssText='background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.25);color:#00e676;border-radius:6px;padding:3px 9px;font-size:13px;cursor:pointer;position:relative;';
+    btnSec.onclick=function(){abrirAvisosSecretaria();secretariaAtualizar();};
+    toolbar.appendChild(btnSec);
     // busca
     var btnBusca=document.createElement('button');
     btnBusca.id='btn-busca';btnBusca.textContent='🔍';
@@ -663,6 +672,7 @@ function addLogoutBtn(){
     btn.onclick=sairComSeguranca;toolbar.appendChild(btn);
     header.appendChild(toolbar);
     renderContador();
+    if(typeof iniciarAvisosSecretaria==='function')iniciarAvisosSecretaria();
   }
 }
 
