@@ -12,6 +12,10 @@
 //    nome, telefone, nº da OS, modelo, situação e datas. Sem valores e sem número de série.
 //  - A notificação do celular já mostra o aviso (vem cifrado) e o URGENTE.
 //  - Painel em tela cheia para o celular da loja (abrir uma vez com ?painel=1).
+// v3.9:
+//  - 💬 Conversas: tudo o que os clientes conversaram com a secretária, conversa por conversa.
+//  - 🧠 Ensinar a secretária: o que você escrever ali (ex.: "Não consertamos ventilador") ela segue.
+//  - 🔄 Recomeçar: começa a conversa de um número do zero (bom para testar).
 // ══════════════════════════════════════
 var SECRETARIA_URL='https://moledo-secretaria.moledoeletrotech.workers.dev/app';
 var _secAvisos=[];
@@ -281,6 +285,7 @@ function secretariaCartaoModal(a){
     (arquivos?'<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;">'+arquivos+'</div>':'')+
     '<div style="display:flex;gap:5px;margin-top:7px;">'+
       (tel?'<button data-sec="whats" data-id="'+esc(a.id)+'" data-tel="'+tel+'" style="flex:1;background:rgba(0,230,118,.15);border:1px solid rgba(0,230,118,.4);color:#00e676;'+SEC_BT+'">💬 Abrir conversa</button>':'')+
+      (tel?'<button data-sec="ensinar" title="Ensinar a secretária" style="background:rgba(170,120,255,.12);border:1px solid rgba(170,120,255,.4);color:#c9a7ff;'+SEC_BT+'">🧠</button>':'')+
       (!a.lido?'<button data-sec="visto" data-id="'+esc(a.id)+'" style="background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);color:var(--cyan);'+SEC_BT+'">✓ Visto</button>':'')+
       '<button data-sec="apagar" data-id="'+esc(a.id)+'" style="background:rgba(255,23,68,.1);border:1px solid rgba(255,23,68,.3);color:#ff1744;'+SEC_BT+'">🗑️</button>'+
     '</div>'+
@@ -289,6 +294,7 @@ function secretariaCartaoModal(a){
 
 function abrirAvisosSecretaria(){
   if(_secPainel){secretariaPainelDesenhar();return;}
+  _secConvTel='';
   var caixa=document.getElementById('modal-box');
   var rolagem=caixa&&document.getElementById('sec-lista')?caixa.scrollTop:0;
   var html='<div class="modal-title">📲 Secretária — atendimentos</div><div id="sec-lista">';
@@ -301,6 +307,9 @@ function abrirAvisosSecretaria(){
       '<span style="flex:1;font-size:11px;color:#00e676;align-self:center;">🔔 Notificação ligada neste celular</span>':
       '<button data-sec="notif" class="btn btn-cyan" style="flex:1;justify-content:center;font-size:12px;padding:8px;">🔔 Ativar notificação neste celular</button>')+
     '<button data-sec="teste" class="btn btn-close" style="font-size:12px;padding:8px;">🧪 Testar</button>'+
+  '</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">'+
+    '<button data-sec="conversas" class="btn btn-cyan" style="flex:1;justify-content:center;font-size:12px;padding:8px;">💬 Conversas</button>'+
+    '<button data-sec="ensinar" class="btn btn-close" style="flex:1;justify-content:center;font-size:12px;padding:8px;">🧠 Ensinar a secretária</button>'+
     '<button data-sec="painel" class="btn btn-close" style="font-size:12px;padding:8px;" title="Painel em tela cheia para o celular da loja">🖥️ Painel</button>'+
   '</div>';
   if(!_secAvisos.length){
@@ -423,6 +432,142 @@ function secretariaAbrirArquivo(arq){
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ligar);else ligar();
 })();
 
+// ── v3.9: Conversas da secretária, Ensinar a secretária e Recomeçar conversa ──
+var SEC_ETAPAS={coleta:'Conversando',conversa:'Conversando',midia:'Conversando',info:'Tirando dúvidas',entrega:'Escolhendo a entrega',luiz:'Com você (técnico)',finalizado:'Encerrado',confirmanome:'Confirmando o nome',garantia:'Garantia',cancelar:'Quer desistir'};
+var _secConvTel='';
+
+function secretariaRodape(voltar){
+  return '<div class="modal-footer" style="margin-top:10px;display:flex;gap:6px;">'+
+    '<button class="btn btn-close" data-sec="'+voltar+'" style="flex:1;justify-content:center;">← Voltar</button>'+
+    '<button class="btn btn-close" data-sec="fechar" style="flex:1;justify-content:center;">Fechar</button></div>';
+}
+
+function secretariaAbrirConversas(){
+  _secConvTel='';
+  var titulo='<div class="modal-title">💬 Conversas da secretária</div>';
+  openModal(titulo+'<div id="sec-conv-carregando" style="text-align:center;color:var(--text3);padding:24px 0;font-size:14px;">⏳ Buscando as conversas…</div>'+secretariaRodape('voltar'));
+  secretariaChamar({acao:'conversas'}).then(function(j){
+    if(!document.getElementById('sec-conv-carregando'))return;
+    var lista=Array.isArray(j.conversas)?j.conversas:[];
+    var html='<div style="font-size:11px;color:var(--text3);margin-bottom:8px;">Tudo o que os clientes conversaram com a secretária (as 40 mais recentes). Toque para ver a conversa inteira.</div>';
+    if(!lista.length)html+='<div style="text-align:center;color:var(--text3);font-size:13px;padding:18px 0;">Nenhuma conversa ainda.</div>';
+    html+=lista.map(function(c){
+      var nome=c.nome||'Sem nome ainda';
+      var ult=c.ultima?((c.ultima.de==='loja'?'🤖 ':'👤 ')+c.ultima.texto):'';
+      return '<div data-sec="conversa" data-tel="'+esc(c.telefone)+'" style="cursor:pointer;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:8px;padding:9px 10px;margin-bottom:7px;">'+
+        '<div style="display:flex;justify-content:space-between;gap:6px;"><span style="font-size:13px;font-weight:700;color:#fff;">'+esc(nome)+'</span>'+
+        '<span style="font-size:10px;color:var(--cyan);white-space:nowrap;">'+esc(SEC_ETAPAS[c.etapa]||c.etapa||'')+'</span></div>'+
+        '<div style="font-size:11px;color:#aaa;margin-top:2px;">📱 '+esc(secretariaTelefone(c.telefone))+(c.equipamento?' · '+esc(c.equipamento):'')+' · '+(Number(c.mensagens)||0)+' msg</div>'+
+        (ult?'<div style="font-size:11px;color:#ccc;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(ult)+'</div>':'')+
+        (c.em?'<div style="font-size:10px;color:var(--text3);margin-top:3px;">⏰ '+secretariaQuando(c.em)+'</div>':'')+
+      '</div>';
+    }).join('');
+    var est=Array.isArray(j.estrangeiros)?j.estrangeiros:[];
+    if(est.length)html+='<div style="font-size:11px;color:var(--text3);margin-top:10px;">🌎 Números de fora do Brasil que escreveram e a secretária não atendeu: '+
+      est.map(function(x){return esc('+'+x.tel)+(x.nome?' ('+esc(x.nome)+')':'');}).join(', ')+'</div>';
+    openModal(titulo+html+secretariaRodape('voltar'));
+  }).catch(function(e){
+    if(!document.getElementById('sec-conv-carregando'))return;
+    openModal(titulo+'<div style="color:#ff9100;font-size:14px;padding:16px 0;">⚠️ '+esc((e&&e.message)||'Não consegui buscar as conversas.')+'</div>'+secretariaRodape('voltar'));
+  });
+}
+
+function secretariaAbrirConversa(tel){
+  tel=String(tel||'').replace(/\D/g,'');
+  if(!tel)return;
+  _secConvTel=tel;
+  var titulo='<div class="modal-title">💬 '+esc(secretariaTelefone(tel))+'</div>';
+  openModal(titulo+'<div id="sec-conv-carregando" style="text-align:center;color:var(--text3);padding:24px 0;font-size:14px;">⏳ Buscando a conversa…</div>'+secretariaRodape('conversas'));
+  secretariaChamar({acao:'conversa',telefone:tel}).then(function(j){
+    if(!document.getElementById('sec-conv-carregando')||_secConvTel!==tel)return;
+    var c=j.conversa;
+    if(!c){openModal(titulo+'<div style="color:var(--text3);font-size:13px;padding:16px 0;">Essa conversa não existe mais.</div>'+secretariaRodape('conversas'));return;}
+    var d=c.dados||{};
+    var html='<div style="font-size:12px;color:#ccc;margin-bottom:8px;">'+
+      (d.nome?'👤 '+esc(d.nome)+'<br>':'')+(d.equipamento?'🤖 '+esc(d.equipamento)+'<br>':'')+(d.defeito?'🔧 '+esc(d.defeito)+'<br>':'')+
+      '<span style="color:var(--cyan);">'+esc(SEC_ETAPAS[c.etapa]||c.etapa||'')+'</span>'+(c.criadoEm?' · começou '+secretariaQuando(c.criadoEm):'')+'</div>';
+    html+='<div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px;">'+(c.historico||[]).map(function(h){
+      var t=String(h.texto||'');
+      var nota=/^\[.*\]$/.test(t);
+      var loja=h.de==='loja';
+      if(nota)return '<div style="align-self:center;font-size:10px;color:var(--text3);font-style:italic;text-align:center;max-width:90%;">'+esc(t.slice(1,-1))+'</div>';
+      return '<div style="align-self:'+(loja?'flex-end':'flex-start')+';max-width:85%;background:'+(loja?'rgba(0,229,255,.12)':'rgba(255,255,255,.07)')+';border:1px solid '+(loja?'rgba(0,229,255,.3)':'var(--border)')+';border-radius:10px;padding:6px 9px;font-size:12px;color:#eee;white-space:pre-wrap;word-break:break-word;">'+
+        '<div style="font-size:9px;color:'+(loja?'var(--cyan)':'#aaa')+';margin-bottom:2px;">'+(loja?'🤖 Secretária':'👤 Cliente')+'</div>'+esc(t)+'</div>';
+    }).join('')+'</div>';
+    var arquivos=secretariaBotoesArquivos({arquivos:c.arquivos},'style="background:rgba(255,214,0,.1);border:1px solid rgba(255,214,0,.4);color:#ffd600;'+SEC_BT+'"');
+    if(arquivos)html+='<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">'+arquivos+'</div>';
+    html+='<div style="display:flex;flex-wrap:wrap;gap:5px;">'+
+      '<button data-sec="whats" data-id="" data-tel="'+esc(tel)+'" style="flex:1;background:rgba(0,230,118,.15);border:1px solid rgba(0,230,118,.4);color:#00e676;'+SEC_BT+'">💬 Assumir no meu WhatsApp</button>'+
+      '<button data-sec="ensinar" style="background:rgba(170,120,255,.12);border:1px solid rgba(170,120,255,.4);color:#c9a7ff;'+SEC_BT+'">🧠 Ensinar</button>'+
+      '<button data-sec="recomecar" data-tel="'+esc(tel)+'" style="background:rgba(255,145,0,.1);border:1px solid rgba(255,145,0,.4);color:#ff9100;'+SEC_BT+'">🔄 Recomeçar</button>'+
+    '</div>';
+    openModal(titulo+html+secretariaRodape('conversas'));
+  }).catch(function(e){
+    if(!document.getElementById('sec-conv-carregando'))return;
+    openModal(titulo+'<div style="color:#ff9100;font-size:14px;padding:16px 0;">⚠️ '+esc((e&&e.message)||'Não consegui buscar a conversa.')+'</div>'+secretariaRodape('conversas'));
+  });
+}
+
+function secretariaRecomecar(tel){
+  tel=String(tel||'').replace(/\D/g,'');
+  if(!tel)return;
+  if(!confirm('Recomeçar a conversa de '+secretariaTelefone(tel)+' do zero?\n\nA secretária esquece o que foi falado nesta conversa, e a próxima mensagem desse número recebe o oi de novo. (Bom para testar.)'))return;
+  secretariaChamar({acao:'recomecar',telefone:tel}).then(function(){
+    secretariaDizer('✅ Conversa recomeçada. A próxima mensagem desse número recebe o oi.',6000);
+    secretariaAbrirConversas();
+  }).catch(function(e){secretariaDizer('⚠️ Não consegui recomeçar: '+((e&&e.message)||'sem conexão'),7000);});
+}
+
+var _secRegras=[];
+function secretariaAbrirEnsinar(){
+  var titulo='<div class="modal-title">🧠 Ensinar a secretária</div>';
+  openModal(titulo+'<div id="sec-ens-carregando" style="text-align:center;color:var(--text3);padding:24px 0;font-size:14px;">⏳ Buscando o que você já ensinou…</div>'+secretariaRodape(_secConvTel?'conversa-volta':'voltar'));
+  secretariaChamar({acao:'regras'}).then(function(j){
+    if(!document.getElementById('sec-ens-carregando'))return;
+    _secRegras=Array.isArray(j.regras)?j.regras:[];
+    secretariaDesenharEnsinar();
+  }).catch(function(e){
+    if(!document.getElementById('sec-ens-carregando'))return;
+    openModal(titulo+'<div style="color:#ff9100;font-size:14px;padding:16px 0;">⚠️ '+esc((e&&e.message)||'Não consegui buscar.')+'</div>'+secretariaRodape(_secConvTel?'conversa-volta':'voltar'));
+  });
+}
+
+function secretariaDesenharEnsinar(){
+  var titulo='<div class="modal-title">🧠 Ensinar a secretária</div>';
+  var html='<div style="font-size:11px;color:var(--text3);margin-bottom:8px;">Escreva do jeito que você falaria. Ela segue isso em todas as conversas. Ex.: <i>Não consertamos ventilador</i> · <i>Não atendemos aos sábados</i> · <i>Robô da marca X a gente não pega</i>.</div>';
+  html+=_secRegras.length?_secRegras.map(function(r,i){
+    return '<div style="display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:8px;padding:7px 9px;margin-bottom:6px;">'+
+      '<span style="flex:1;font-size:12px;color:#eee;">'+esc(r)+'</span>'+
+      '<button data-sec="regra-apagar" data-id="'+i+'" style="background:rgba(255,23,68,.1);border:1px solid rgba(255,23,68,.3);color:#ff1744;'+SEC_BT+'">🗑️</button></div>';
+  }).join(''):'<div style="color:var(--text3);font-size:12px;padding:6px 0 10px;">Nada ensinado ainda.</div>';
+  html+='<textarea id="sec-regra-nova" maxlength="300" rows="2" placeholder="Ex.: Não consertamos ventilador" style="width:100%;box-sizing:border-box;background:#0e1118;border:1px solid #1e2d45;border-radius:8px;padding:9px;color:#e0f0ff;font-size:13px;margin-top:4px;"></textarea>'+
+    '<button data-sec="regra-add" class="btn btn-cyan" style="width:100%;justify-content:center;margin-top:6px;font-size:13px;padding:9px;">➕ Ensinar isso</button>';
+  openModal(titulo+html+secretariaRodape(_secConvTel?'conversa-volta':'voltar'));
+}
+
+function secretariaSalvarRegras(novas,msgOk){
+  secretariaChamar({acao:'salvarRegras',regras:novas}).then(function(j){
+    _secRegras=Array.isArray(j.regras)?j.regras:novas;
+    secretariaDizer(msgOk,4000);
+    secretariaDesenharEnsinar();
+  }).catch(function(e){secretariaDizer('⚠️ Não consegui salvar: '+((e&&e.message)||'sem conexão'),7000);});
+}
+
+function secretariaRegraAdicionar(){
+  var el=document.getElementById('sec-regra-nova');
+  var t=el?String(el.value||'').replace(/\s+/g,' ').trim():'';
+  if(!t){secretariaDizer('Escreva o que ela deve saber.');return;}
+  if(_secRegras.length>=50){secretariaDizer('⚠️ Já tem 50 coisas ensinadas. Apague alguma antes.');return;}
+  secretariaSalvarRegras(_secRegras.concat(t),'✅ Ensinado. Ela já usa isso nas próximas conversas.');
+}
+
+function secretariaRegraApagar(i){
+  i=Number(i);
+  if(!(i>=0&&i<_secRegras.length))return;
+  if(!confirm('Apagar: "'+_secRegras[i]+'"?'))return;
+  secretariaSalvarRegras(_secRegras.filter(function(x,k){return k!==i;}),'🗑️ Apagado.');
+}
+
 // Um só ouvinte para os botões dos avisos (janela e painel).
 document.addEventListener('click',function(e){
   var b=e.target&&e.target.closest?e.target.closest('[data-sec]'):null;
@@ -438,6 +583,13 @@ document.addEventListener('click',function(e){
   else if(acao==='painel')secretariaIrParaPainel();
   else if(acao==='voltar'){secretariaPararMidia();abrirAvisosSecretaria();}
   else if(acao==='fechar'){secretariaPararMidia();closeModal();}
+  else if(acao==='conversas'){secretariaPararMidia();secretariaAbrirConversas();}
+  else if(acao==='conversa')secretariaAbrirConversa(b.getAttribute('data-tel'));
+  else if(acao==='conversa-volta'){if(_secConvTel)secretariaAbrirConversa(_secConvTel);else abrirAvisosSecretaria();}
+  else if(acao==='recomecar')secretariaRecomecar(b.getAttribute('data-tel'));
+  else if(acao==='ensinar')secretariaAbrirEnsinar();
+  else if(acao==='regra-add')secretariaRegraAdicionar();
+  else if(acao==='regra-apagar')secretariaRegraApagar(id);
   else return;
   e.preventDefault();
 });
