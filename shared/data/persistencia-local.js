@@ -1,5 +1,6 @@
 function saveDB(){if(typeof sincronizarCobrancasPagas==='function')sincronizarCobrancasPagas();try{localStorage.setItem('moledo_v5',JSON.stringify(DB));}catch(e){}
   if(window._fbReady)syncToFirebase();
+  if(typeof secretariaAgendarDiretorio==='function')secretariaAgendarDiretorio(); // v3.7: lista de clientes da secretária
 }
 
 function loadDB(){

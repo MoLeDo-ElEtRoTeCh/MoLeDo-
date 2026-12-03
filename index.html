@@ -30,7 +30,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <body>
 <script src="shared/auth/acesso.js"></script>
 <div id="app-header">
-  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.6</div>
+  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.7</div>
   <img src="https://moledo-eletrotech.github.io/MoLeDo-/logo.png" style="max-height:115px;width:auto;display:block;margin:0 auto;" alt="MoLeDo ElEtRoTeCh">
 </div>
 <div id="alert-banner"><div id="alert-pulse"></div><div id="alert-ticker-wrap"><div id="alert-ticker"><span id="alert-text"></span></div></div></div>
@@ -730,7 +730,7 @@ function liberarAcessoValidado(){
     interfacePreparada=true;
     addLogoutBtn();
     criarBotaoFlutuante();
-    verificarBackupSemanal();
+    if(!(typeof secretariaModoPainel==='function'&&secretariaModoPainel()))verificarBackupSemanal(); // v3.7: no painel da loja não pergunta
     loadFromFirebase();
   }else if(nuvemCarregada){
     // Revalidação (volta da internet / a cada 50 min): a nuvem já foi carregada nesta sessão.
@@ -741,6 +741,7 @@ window._validarAcessoAtual=async function(){
   if(await validarAcesso(auth.currentUser))liberarAcessoValidado();
 };
 onAuthStateChanged(auth,async function(user){
+  window._authRespondeu=true; // v3.7: o login respondeu (o aviso "Sem conexão" de 15 s não vale mais)
   if(user){
     // A sessao em cache so libera a interface depois da validacao online.
     if(!await validarAcesso(user))return;

@@ -31,8 +31,10 @@ function mostrarLoginSeguro(){
   };
   window._fazerLogin=function(){window._bloquearAcesso('Sem conexão. Não foi possível validar o acesso.');};
   window._bloquearAcesso(navigator.onLine?'Validando acesso...':'Sem conexão. Não foi possível validar o acesso.');
+  // v3.7: só diz "Sem conexão" se o login do Firebase nem respondeu em 15 s. Se ele já respondeu
+  // (por exemplo "Faça login para acessar."), a mensagem dele fica na tela.
   setTimeout(function(){
-    if(document.documentElement.getAttribute('data-access-validado')!=='sim')
+    if(document.documentElement.getAttribute('data-access-validado')!=='sim'&&!window._authRespondeu)
       window._bloquearAcesso('Sem conexão. Não foi possível validar o acesso.');
   },15000);
   addEventListener('offline',function(){window._bloquearAcesso('Sem conexão. Não foi possível validar o acesso.');});
