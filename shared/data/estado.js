@@ -1,6 +1,6 @@
-// APP VERSION: TSIMP v3.7
-// BUILD: TSIMP v3.7 - secretária: Fase 2 (clientes), contador do mês, urgentes, arquivos do cliente, painel da loja
-var APP_VERSION='TSIMP v3.7';
+// APP VERSION: TSIMP v3.8
+// BUILD: TSIMP v3.8 - login tenta validar de novo se ficar parado; v3.7: secretária: Fase 2 (clientes), contador do mês, urgentes, arquivos do cliente, painel da loja
+var APP_VERSION='TSIMP v3.8';
 var DB={clientes:[],robos:[],lixeira:[],catalogo:[],defeitosCI:[],osSeq:0};
 
 var currentTab='clientes',fichaClienteId=null,ciQty=1,ciDefects={},ciTipo='cf';

@@ -37,6 +37,12 @@ function mostrarLoginSeguro(){
     if(document.documentElement.getAttribute('data-access-validado')!=='sim'&&!window._authRespondeu)
       window._bloquearAcesso('Sem conexão. Não foi possível validar o acesso.');
   },15000);
+  // v3.8: já está logado mas a validação ficou parada (ex.: celular com a tela apagada ao abrir):
+  // tenta de novo a cada 15 s, em vez de ficar em "Validando acesso..." para sempre.
+  setInterval(function(){
+    if(document.documentElement.getAttribute('data-access-validado')==='sim'||!navigator.onLine||document.visibilityState!=='visible')return;
+    if(window._authRespondeu&&window._getPrintCurrentUid&&window._getPrintCurrentUid()&&window._validarAcessoAtual)window._validarAcessoAtual();
+  },15000);
   addEventListener('offline',function(){window._bloquearAcesso('Sem conexão. Não foi possível validar o acesso.');});
   addEventListener('online',function(){if(window._validarAcessoAtual)window._validarAcessoAtual();});
 })();
