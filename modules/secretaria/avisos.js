@@ -16,6 +16,7 @@
 //  - 💬 Conversas: tudo o que os clientes conversaram com a secretária, conversa por conversa.
 //  - 🧠 Ensinar a secretária: o que você escrever ali (ex.: "Não consertamos ventilador") ela segue.
 //  - 🔄 Recomeçar: começa a conversa de um número do zero (bom para testar).
+// v3.10: o painel da loja toca uma campainha (ding-dong, 3 vezes) quando chega aviso novo.
 // ══════════════════════════════════════
 var SECRETARIA_URL='https://moledo-secretaria.moledoeletrotech.workers.dev/app';
 var _secAvisos=[];
@@ -144,6 +145,8 @@ function secretariaAtualizar(){
     _secAvisos.forEach(function(a){_secIdsVistos[a.id]=true;});
     secretariaBadge();
     if(novos.length&&!_secPainel)showToast('📲 Secretária: '+(novos[0].titulo||'novo atendimento'),5000);
+    // v3.10: painel da loja toca a campainha (3 vezes) quando chega aviso que também tocaria no celular.
+    if(_secPainel&&novos.some(function(a){return a.tocou!==false;}))secretariaCampainha();
     // A lista de clientes ainda não está na secretária (ou sumiu de lá): o app manda de novo.
     if(!j.clientes)secretariaEsquecerDiretorio();
     secretariaRedesenhar();
@@ -199,6 +202,7 @@ function secretariaProvisorio(av){
   if(_secIdsVistos)_secIdsVistos[id]=true;
   secretariaBadge();
   if(!_secPainel)showToast('📲 Secretária: '+p.titulo,5000);
+  else secretariaCampainha();
   secretariaRedesenhar();
 }
 
@@ -750,6 +754,50 @@ function secretariaAgendarDiretorio(){
 // ── Painel em tela cheia (celular da loja) ──
 var _secTelaLigada=null;
 
+// ── v3.10: campainha do painel da loja ──
+// "Ding-dong" 3 vezes (não é sirene). O navegador só deixa tocar som depois de um toque na
+// tela: o primeiro toque no painel já libera o som (e fica liberado enquanto o painel estiver aberto).
+var _secSom=null;
+function secretariaSomContexto(){
+  if(_secSom)return _secSom;
+  var C=window.AudioContext||window.webkitAudioContext;
+  if(!C)return null;
+  try{_secSom=new C();}catch(e){_secSom=null;}
+  return _secSom;
+}
+function secretariaSomLiberado(){var c=secretariaSomContexto();return !!c&&c.state==='running';}
+function secretariaLiberarSom(){
+  var c=secretariaSomContexto();
+  if(!c)return;
+  var p=c.state!=='running'&&c.resume?c.resume():null;
+  if(p&&p.then)p.then(secretariaPainelDica,function(){});else secretariaPainelDica();
+}
+function secretariaNota(c,freq,inicio,dur,vol){
+  var o=c.createOscillator(),g=c.createGain();
+  o.type='sine';o.frequency.setValueAtTime(freq,inicio);
+  g.gain.setValueAtTime(0.0001,inicio);
+  g.gain.exponentialRampToValueAtTime(vol,inicio+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,inicio+dur);
+  o.connect(g);g.connect(c.destination);
+  o.start(inicio);o.stop(inicio+dur+0.05);
+}
+var _secTocandoAte=0;
+function secretariaCampainha(){
+  var c=secretariaSomContexto();
+  if(!c||c.state!=='running')return false;
+  var agora=c.currentTime;
+  if(agora<_secTocandoAte)return true; // já está tocando: não embola
+  for(var i=0;i<3;i++){
+    var t=agora+0.05+i*1.8;
+    secretariaNota(c,659.25,t,1.1,0.9);      // ding (Mi)
+    secretariaNota(c,1318.5,t,0.5,0.15);     // brilho do ding
+    secretariaNota(c,523.25,t+0.55,1.3,0.9); // dong (Dó)
+    secretariaNota(c,1046.5,t+0.55,0.5,0.12);
+  }
+  _secTocandoAte=agora+0.05+3*1.8;
+  return true;
+}
+
 function secretariaPainelCriar(){
   if(document.getElementById('painel-sec'))return;
   var el=document.createElement('div');
@@ -765,7 +813,9 @@ function secretariaPainelCriar(){
     '<div class="ps-lista" id="ps-lista"><div class="ps-vazio">⏳ Carregando os avisos…</div></div>';
   document.body.appendChild(el);
   // Tela cheia só pode ser pedida num toque: o primeiro toque em qualquer lugar do painel já pede.
-  el.addEventListener('click',function(){secretariaTelaCheia();secretariaManterTelaLigada();},true);
+  el.addEventListener('click',function(){secretariaTelaCheia();secretariaManterTelaLigada();secretariaLiberarSom();},true);
+  el.addEventListener('touchstart',secretariaLiberarSom,{capture:true,passive:true});
+  secretariaSomContexto();
   secretariaSaidaSecreta(document.getElementById('ps-titulo'));
   document.addEventListener('fullscreenchange',secretariaPainelDica);
   secretariaPainelRelogio();
@@ -784,7 +834,11 @@ function secretariaPainelRelogio(){
 
 function secretariaPainelDica(){
   var d=document.getElementById('ps-dica');
-  if(d)d.style.display=document.fullscreenElement||!document.documentElement.requestFullscreen?'none':'block';
+  if(!d)return;
+  var precisaTela=!(document.fullscreenElement||!document.documentElement.requestFullscreen);
+  var precisaSom=!!secretariaSomContexto()&&!secretariaSomLiberado();
+  d.textContent=precisaSom&&precisaTela?'👆 Toque na tela para ligar o som e ficar em tela cheia':precisaSom?'🔇 Toque na tela para ligar o som da campainha':'👆 Toque na tela para ficar em tela cheia';
+  d.style.display=precisaTela||precisaSom?'block':'none';
 }
 
 function secretariaTelaCheia(){
