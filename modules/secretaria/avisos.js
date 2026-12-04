@@ -289,6 +289,7 @@ function secretariaCartaoModal(a){
     (arquivos?'<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;">'+arquivos+'</div>':'')+
     '<div style="display:flex;gap:5px;margin-top:7px;">'+
       (tel?'<button data-sec="whats" data-id="'+esc(a.id)+'" data-tel="'+tel+'" style="flex:1;background:rgba(0,230,118,.15);border:1px solid rgba(0,230,118,.4);color:#00e676;'+SEC_BT+'">💬 Abrir conversa</button>':'')+
+      (tel?'<button data-sec="cadastrar" data-id="'+esc(a.id)+'" data-tel="'+tel+'" title="Cadastrar cliente no app" style="background:rgba(255,214,0,.1);border:1px solid rgba(255,214,0,.4);color:#ffd600;'+SEC_BT+'">📋</button>':'')+
       (tel?'<button data-sec="ensinar" title="Ensinar a secretária" style="background:rgba(170,120,255,.12);border:1px solid rgba(170,120,255,.4);color:#c9a7ff;'+SEC_BT+'">🧠</button>':'')+
       (!a.lido?'<button data-sec="visto" data-id="'+esc(a.id)+'" style="background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);color:var(--cyan);'+SEC_BT+'">✓ Visto</button>':'')+
       '<button data-sec="apagar" data-id="'+esc(a.id)+'" style="background:rgba(255,23,68,.1);border:1px solid rgba(255,23,68,.3);color:#ff1744;'+SEC_BT+'">🗑️</button>'+
@@ -360,13 +361,67 @@ function secretariaApagar(id){
 function secretariaAbrirWhats(id,tel){
   tel=String(tel||'').replace(/\D/g,'');
   if(!tel)return;
-  window.open('https://wa.me/'+secretariaNumeroWhats(tel),'_blank');
+  var msg=secretariaMensagemPronta(secretariaDadosCliente(id,tel));
+  window.open('https://wa.me/'+secretariaNumeroWhats(tel)+'?text='+encodeURIComponent(msg),'_blank');
   var a=_secAvisos.find(function(x){return x.id===id;});
   if(a&&!a.lido)secretariaMarcar(id);
   secretariaChamar({acao:'tecnicoAssumiu',telefone:tel}).catch(function(e){
     console.log('secretaria assumiu',e&&e.message);
     secretariaDizer('⚠️ Não consegui avisar a secretária que você assumiu. Toque em "Abrir conversa" de novo.',7000);
   });
+}
+
+// v3.11: o que a secretária anotou desse cliente (conversa aberta ou o aviso mais novo dele).
+function secretariaDadosCliente(id,tel){
+  tel=String(tel||'').replace(/\D/g,'');
+  var d={};
+  // Só um aviso: o que você tocou, ou o mais novo desse telefone (não mistura atendimento antigo).
+  var aviso=id?_secAvisos.find(function(x){return x&&x.id===id;}):null;
+  if(!aviso)_secAvisos.forEach(function(x){
+    if(x&&String(x.telefone||'').replace(/\D/g,'')===tel&&(!aviso||(Number(x.em)||0)>(Number(aviso.em)||0)))aviso=x;
+  });
+  if(aviso)['nome','equipamento','defeito'].forEach(function(k){if(aviso[k])d[k]=aviso[k];});
+  // Com a conversa aberta, vale o que está nela (é o atendimento atual).
+  if(!id&&_secConvDados&&_secConvTel===tel){d={};['nome','equipamento','defeito'].forEach(function(k){if(_secConvDados[k])d[k]=_secConvDados[k];});}
+  return d;
+}
+
+function secretariaPrimeiroNome(n){
+  n=String(n||'').trim().split(/\s+/)[0]||'';
+  return n?n.charAt(0).toUpperCase()+n.slice(1):'';
+}
+
+// Mensagem que já vai escrita quando você abre o cliente no seu WhatsApp.
+function secretariaMensagemPronta(d,agora){
+  d=d||{};
+  var h=(agora||new Date()).getHours();
+  var oi=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
+  var nome=secretariaPrimeiroNome(d.nome);
+  var linhas=[oi+(nome?', '+nome:'')+'! Aqui é o técnico da MoLeDo ElEtRoTeCh. 😊'];
+  if(d.equipamento||d.defeito){
+    linhas.push('Recebi a prévia do seu atendimento:');
+    if(d.equipamento)linhas.push('🤖 Equipamento: '+d.equipamento);
+    if(d.defeito)linhas.push('🔧 Defeito: '+d.defeito);
+    linhas.push('Pode confirmar pra mim se está certinho?');
+  }else linhas.push('Recebi seu contato pela nossa secretária virtual. Como posso te ajudar?');
+  return linhas.join('\n');
+}
+
+// Abre o check-in do app já preenchido com o que a secretária anotou. Não salva sozinho.
+function secretariaCadastrar(id,tel){
+  tel=String(tel||'').replace(/\D/g,'');
+  var d=secretariaDadosCliente(id,tel);
+  var wa=secretariaNumeroWhats(tel).replace(/^55(?=\d{10,11}$)/,'');
+  secretariaPararMidia();
+  closeModal();
+  switchTab('checkin');
+  aplicarIACadastro({
+    nomeCliente:d.nome||'',
+    whatsapp:wa,
+    robos:[{modelo:d.equipamento||'',observacao:d.defeito?'Defeito relatado pelo cliente: '+d.defeito:''}]
+  });
+  showToast('📋 Cadastro preenchido com o que a secretária anotou. Confira e salve.');
+  try{window.scrollTo(0,0);}catch(e){}
 }
 
 function testarAvisoSecretaria(){
@@ -439,6 +494,7 @@ function secretariaAbrirArquivo(arq){
 // ── v3.9: Conversas da secretária, Ensinar a secretária e Recomeçar conversa ──
 var SEC_ETAPAS={coleta:'Conversando',conversa:'Conversando',midia:'Conversando',info:'Tirando dúvidas',entrega:'Escolhendo a entrega',luiz:'Com você (técnico)',finalizado:'Encerrado',confirmanome:'Confirmando o nome',garantia:'Garantia',cancelar:'Quer desistir'};
 var _secConvTel='';
+var _secConvDados=null; // v3.11: dados que a secretária anotou na conversa aberta
 
 function secretariaRodape(voltar){
   return '<div class="modal-footer" style="margin-top:10px;display:flex;gap:6px;">'+
@@ -487,6 +543,7 @@ function secretariaAbrirConversa(tel){
     var c=j.conversa;
     if(!c){openModal(titulo+'<div style="color:var(--text3);font-size:13px;padding:16px 0;">Essa conversa não existe mais.</div>'+secretariaRodape('conversas'));return;}
     var d=c.dados||{};
+    _secConvDados=d;
     var html='<div style="font-size:12px;color:#ccc;margin-bottom:8px;">'+
       (d.nome?'👤 '+esc(d.nome)+'<br>':'')+(d.equipamento?'🤖 '+esc(d.equipamento)+'<br>':'')+(d.defeito?'🔧 '+esc(d.defeito)+'<br>':'')+
       '<span style="color:var(--cyan);">'+esc(SEC_ETAPAS[c.etapa]||c.etapa||'')+'</span>'+(c.criadoEm?' · começou '+secretariaQuando(c.criadoEm):'')+'</div>';
@@ -502,6 +559,7 @@ function secretariaAbrirConversa(tel){
     if(arquivos)html+='<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">'+arquivos+'</div>';
     html+='<div style="display:flex;flex-wrap:wrap;gap:5px;">'+
       '<button data-sec="whats" data-id="" data-tel="'+esc(tel)+'" style="flex:1;background:rgba(0,230,118,.15);border:1px solid rgba(0,230,118,.4);color:#00e676;'+SEC_BT+'">💬 Assumir no meu WhatsApp</button>'+
+      '<button data-sec="cadastrar" data-id="" data-tel="'+esc(tel)+'" style="background:rgba(255,214,0,.1);border:1px solid rgba(255,214,0,.4);color:#ffd600;'+SEC_BT+'">📋 Cadastrar</button>'+
       '<button data-sec="ensinar" style="background:rgba(170,120,255,.12);border:1px solid rgba(170,120,255,.4);color:#c9a7ff;'+SEC_BT+'">🧠 Ensinar</button>'+
       '<button data-sec="recomecar" data-tel="'+esc(tel)+'" style="background:rgba(255,145,0,.1);border:1px solid rgba(255,145,0,.4);color:#ff9100;'+SEC_BT+'">🔄 Recomeçar</button>'+
     '</div>';
@@ -578,6 +636,7 @@ document.addEventListener('click',function(e){
   if(!b)return;
   var acao=b.getAttribute('data-sec'),id=b.getAttribute('data-id')||'';
   if(acao==='whats')secretariaAbrirWhats(id,b.getAttribute('data-tel'));
+  else if(acao==='cadastrar')secretariaCadastrar(id,b.getAttribute('data-tel'));
   else if(acao==='visto')secretariaMarcar(id);
   else if(acao==='todos')secretariaMarcarTodos();
   else if(acao==='apagar')secretariaApagar(id);
