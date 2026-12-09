@@ -21,6 +21,7 @@ function renderTab(tab){
   else if(tab==='etiqueta')renderEtiqueta();
   else if(tab==='diagnostico')renderDiagnosticoLista();
   else if(tab==='relatorio')renderRelatorio();
+  else if(tab==='estoque')renderEstoque();
 }
 
 function renderAll(){if(typeof sincronizarCobrancasPagas==='function')sincronizarCobrancasPagas();purgarLixeira();purgarLembretesFeitos();updateAlertBanner();renderBadges();renderTab(currentTab);renderContador();criarBotaoFlutuante();}

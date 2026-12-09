@@ -1,6 +1,6 @@
-// APP VERSION: TSIMP v3.11
-// BUILD: TSIMP v3.11 - secretária: mensagem pronta ao abrir o WhatsApp e botão Cadastrar (check-in preenchido); v3.10: painel da loja toca campainha (3 vezes) em aviso novo; v3.9: secretária: conversas, ensinar e recomeçar no app; v3.8: login tenta validar de novo se ficar parado; v3.7: secretária: Fase 2 (clientes), contador do mês, urgentes, arquivos do cliente, painel da loja
-var APP_VERSION='TSIMP v3.11';
+// APP VERSION: TSIMP v3.12
+// BUILD: TSIMP v3.12 - estoque de peças: aba Estoque, cadastro com etiquetas ×, categorias, busca e cadastro por voz com IA; v3.11: secretária: mensagem pronta ao abrir o WhatsApp e botão Cadastrar (check-in preenchido); v3.10: painel da loja toca campainha (3 vezes) em aviso novo; v3.9: secretária: conversas, ensinar e recomeçar no app; v3.8: login tenta validar de novo se ficar parado; v3.7: secretária: Fase 2 (clientes), contador do mês, urgentes, arquivos do cliente, painel da loja
+var APP_VERSION='TSIMP v3.12';
 var DB={clientes:[],robos:[],lixeira:[],catalogo:[],defeitosCI:[],osSeq:0};
 
 var currentTab='clientes',fichaClienteId=null,ciQty=1,ciDefects={},ciTipo='cf';

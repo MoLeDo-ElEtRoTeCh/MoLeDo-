@@ -1,0 +1,67 @@
+/* ── ESTOQUE DE PEÇAS ── */
+.est-topo{margin-bottom:8px;}
+.est-acoes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+.est-acoes .btn{flex:1;justify-content:center;font-size:12px;padding:9px 8px;}
+.est-filtros{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px;}
+.est-filtro{flex:0 0 auto;background:var(--bg2);border:1px solid var(--border);color:var(--text2);border-radius:16px;padding:5px 11px;font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
+.est-filtro.sel{background:rgba(0,229,255,.15);border-color:rgba(0,229,255,.5);color:var(--cyan);}
+.est-cat-cont{font-family:'Rajdhani',sans-serif;font-size:11px;color:var(--text3);letter-spacing:0;text-transform:none;font-weight:600;}
+
+.est-card{cursor:pointer;padding:11px 12px;}
+.est-card-linha{display:flex;align-items:center;gap:10px;}
+.est-card-info{flex:1;min-width:0;}
+.est-card-nome{font-size:16px;font-weight:700;color:var(--text);}
+.est-card-sub{font-size:12px;color:var(--text2);margin-top:2px;white-space:pre-wrap;}
+.est-card-compat{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
+.est-mini-chip{background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.25);color:var(--cyan2);border-radius:10px;padding:1px 7px;font-size:11px;font-weight:600;}
+
+.est-qtd{flex:0 0 auto;min-width:58px;text-align:center;border-radius:10px;padding:5px 6px;border:1px solid;}
+.est-qtd-num{font-family:'Orbitron',monospace;font-size:20px;font-weight:900;line-height:1.1;}
+.est-qtd-un{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+.est-qtd.ok{color:var(--green);border-color:rgba(0,230,118,.35);background:rgba(0,230,118,.07);}
+.est-qtd.baixo{color:var(--yellow);border-color:rgba(255,214,0,.4);background:rgba(255,214,0,.08);}
+.est-qtd.zero{color:var(--red);border-color:rgba(255,23,68,.4);background:rgba(255,23,68,.08);}
+.est-qtd.grande{min-width:92px;padding:9px 8px;}
+.est-qtd.grande .est-qtd-num{font-size:30px;}
+
+/* campo de etiquetas com × */
+.est-tags{display:flex;flex-wrap:wrap;align-items:center;gap:5px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-height:42px;cursor:text;}
+.est-tags:focus-within{border-color:var(--cyan2);}
+.est-tags-in{flex:1;min-width:120px;background:transparent;border:none;outline:none;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:14px;padding:4px 2px;}
+.est-chip{display:inline-flex;align-items:center;gap:4px;background:rgba(0,229,255,.12);border:1px solid rgba(0,229,255,.4);color:var(--cyan);border-radius:14px;padding:3px 4px 3px 10px;font-size:13px;font-weight:700;}
+.est-chip-ro{padding:3px 10px;}
+.est-chip-x{background:rgba(255,23,68,.15);border:none;color:#ff6b6b;border-radius:50%;width:20px;height:20px;line-height:18px;font-size:15px;font-weight:700;cursor:pointer;padding:0;}
+.est-tags-sug{background:var(--card2);border-radius:8px;overflow:hidden;}
+.est-tags-sug:not(:empty){border:1px solid var(--border);margin-top:4px;}
+.est-sug-item{padding:9px 12px;font-size:14px;cursor:pointer;border-bottom:1px solid var(--border);}
+.est-sug-item:last-child{border-bottom:none;}
+.est-sug-item:hover{background:rgba(0,229,255,.08);}
+.est-dica{font-size:12px;color:var(--text3);line-height:1.4;margin-top:4px;}
+.est-grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px;}
+
+/* ficha da peça */
+.est-ficha-topo{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px;}
+.est-ficha-dados{flex:1;min-width:0;}
+.est-ficha-linha{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.est-ficha-linha span{color:var(--text2);}
+.est-ficha-linha b{color:var(--text);text-align:right;word-break:break-word;}
+.est-ficha-compat{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;}
+.est-ficha-obs{font-size:13px;color:var(--text);white-space:pre-wrap;background:var(--bg2);border-radius:8px;padding:8px 10px;margin-top:4px;}
+
+/* categorias */
+.est-cat-linha{display:flex;gap:6px;align-items:center;margin-bottom:6px;}
+.est-cat-linha .form-input{flex:1;}
+.est-cat-n{min-width:26px;text-align:center;color:var(--text2);font-weight:700;font-size:13px;}
+
+/* conferência do ditado */
+.est-conf{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:9px 10px;margin-bottom:7px;}
+.est-conf-topo{font-size:14px;line-height:1.35;}
+.est-conf-tag{font-size:12px;font-weight:700;margin-right:3px;}
+.est-conf-tag.soma{color:var(--green);}
+.est-conf-tag.nova{color:var(--cyan);}
+
+/* microfone */
+.est-voz-btn{width:100%;justify-content:center;font-size:16px;padding:16px 10px;background:rgba(0,229,255,.15);border:1px solid rgba(0,229,255,.5);color:var(--cyan);border-radius:12px;}
+.est-voz-btn.ouvindo{background:rgba(0,230,118,.15);border-color:rgba(0,230,118,.6);color:var(--green);}
+.est-voz-sinal{text-align:center;color:var(--red);font-size:13px;font-weight:700;margin-top:6px;animation:estPisca 1s infinite;}
+@keyframes estPisca{50%{opacity:.35;}}

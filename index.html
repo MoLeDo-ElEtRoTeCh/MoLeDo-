@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="css/etiquetas.css">
 <link rel="stylesheet" href="css/print.css">
 <link rel="stylesheet" href="css/notificacoes.css">
+<link rel="stylesheet" href="css/estoque.css">
 <style id="access-gate-style">
 html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escolha-overlay):not(#pub-ficha){display:none!important;}
 </style>
@@ -30,7 +31,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <body>
 <script src="shared/auth/acesso.js"></script>
 <div id="app-header">
-  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.11</div>
+  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.12</div>
   <img src="https://moledo-eletrotech.github.io/MoLeDo-/logo.png" style="max-height:115px;width:auto;display:block;margin:0 auto;" alt="MoLeDo ElEtRoTeCh">
 </div>
 <div id="alert-banner"><div id="alert-pulse"></div><div id="alert-ticker-wrap"><div id="alert-ticker"><span id="alert-text"></span></div></div></div>
@@ -40,6 +41,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
   <button class="tab-btn" onclick="switchTab('fila')">🔧 Fila</button>
   <button class="tab-btn" onclick="switchTab('garantia')">🛡️ Garantia</button>
   <button class="tab-btn" onclick="switchTab('etiqueta')">🏷️ Etiquetas</button>
+  <button class="tab-btn" onclick="switchTab('estoque')">📦 Estoque</button>
   <button class="tab-btn" onclick="switchTab('relatorio')">📊 Relatório</button>
   <button class="tab-btn" onclick="switchTab('lixeira')">🗑️ Lixeira<span class="tab-badge gray" id="badge-lixeira" style="display:none"></span></button>
 </div>
@@ -86,6 +88,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
   <div id="tab-garantia" class="tab-pane"><div id="garantia-list"></div></div>
   <div id="tab-lixeira" class="tab-pane"><div id="lixeira-list"></div></div>
   <div id="tab-etiqueta" class="tab-pane"><div id="etiqueta-ui"></div></div>
+  <div id="tab-estoque" class="tab-pane"><div id="estoque-ui"></div></div>
   <div id="tab-diagnostico" class="tab-pane"><div id="diagnostico-list"></div></div>
   <div id="tab-relatorio" class="tab-pane"><div id="relatorio-list"></div></div>
 </div>
@@ -211,6 +214,14 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <script src="modules/lembretes/lembretes.js"></script>
 <script src="modules/lembretes/verificacao.js"></script>
 <script src="modules/secretaria/avisos.js"></script>
+<script src="modules/estoque/dados.js"></script>
+<script src="modules/estoque/etiquetas-campo.js"></script>
+<script src="modules/estoque/lista.js"></script>
+<script src="modules/estoque/cadastro.js"></script>
+<script src="modules/estoque/ficha.js"></script>
+<script src="modules/estoque/categorias.js"></script>
+<script src="modules/estoque/voz.js"></script>
+<script src="modules/estoque/ditado.js"></script>
 <script src="modules/financeiro/valores.js"></script>
 <script src="modules/financeiro/pagamentos.js"></script>
 <script src="modules/financeiro/cartoes.js"></script>
