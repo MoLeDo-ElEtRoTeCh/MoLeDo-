@@ -9,11 +9,11 @@ function renderEstoque(){
   var topo='<div class="est-topo">'+
       '<input id="est-busca" class="form-input" type="search" placeholder="🔍 Buscar: peça, código, modelo, gaveta" value="'+esc(_estBusca)+'" oninput="estBuscar(this.value)" autocomplete="off">'+
     '</div>'+
-    '<div class="est-acoes">'+
+    (estSoLeitura()?'':'<div class="est-acoes">'+
       '<button class="btn btn-cyan" onclick="abrirCadastroPeca()">➕ Nova peça</button>'+
       '<button class="btn btn-primary" onclick="abrirDitadoEstoque()">🎙️ Falar peças (IA)</button>'+
       '<button class="btn btn-close" onclick="abrirCategoriasEstoque()">🗂️ Categorias</button>'+
-    '</div>'+
+    '</div>')+
     '<div class="est-filtros">'+
       '<button class="est-filtro'+(_estCatFiltro==='todas'?' sel':'')+'" onclick="estFiltrarCat(\'todas\')">Todas</button>'+
       cats.map(function(c){
@@ -40,7 +40,7 @@ function renderEstoqueLista(){
   var e=estoqueDados(),q=estoqueNorm(_estBusca);
   var pecas=e.pecas.filter(function(p){return (_estCatFiltro==='todas'||p.cat===_estCatFiltro)&&estPecaCombina(p,q);});
   if(!e.pecas.length){
-    el.innerHTML='<div class="empty-state"><div class="empty-icon">📦</div><p>Nenhuma peça cadastrada ainda.<br>Toque em ➕ Nova peça ou 🎙️ Falar peças.</p></div>';return;
+    el.innerHTML='<div class="empty-state"><div class="empty-icon">📦</div><p>Nenhuma peça cadastrada ainda.'+(estSoLeitura()?'':'<br>Toque em ➕ Nova peça ou 🎙️ Falar peças.')+'</p></div>';return;
   }
   if(!pecas.length){el.innerHTML='<div class="empty-state"><div class="empty-icon">🔍</div><p>Nenhuma peça encontrada.</p></div>';return;}
   // Agrupa na ordem das categorias; peça com categoria apagada vai para o fim.
@@ -66,8 +66,10 @@ function estCardPeca(p){
         '<div class="est-card-nome">'+esc(p.nome)+'</div>'+
         '<div class="est-card-sub">'+
           (p.codigo?'🏷️ '+esc(p.codigo)+'  ':'')+
-          (p.local?'📍 '+esc(p.local):'')+
+          (p.local?'📍 '+esc(p.local)+'  ':'')+
+          (p.preco!==''&&p.preco!=null?'💰 '+estoqueFmtValor(p.preco):'')+
         '</div>'+
+        (estForaHTML(p)?'<div class="est-fora">'+estForaHTML(p)+'</div>':'')+
         (compat?'<div class="est-card-compat">'+compat+'</div>':'')+
       '</div>'+
       '<div class="est-qtd '+cls+'"><div class="est-qtd-num">'+qtd+'</div><div class="est-qtd-un">'+(cls==='zero'?'zerado':cls==='baixo'?'baixo':'un.')+'</div></div>'+

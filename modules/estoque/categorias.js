@@ -1,5 +1,6 @@
 // ── ESTOQUE: categorias (criar, renomear, apagar) ──
 function abrirCategoriasEstoque(){
+  if(estSoLeitura())return;
   var e=estoqueDados();
   var lista=e.categorias.map(function(c){
     var n=e.pecas.filter(function(p){return p.cat===c.id;}).length;

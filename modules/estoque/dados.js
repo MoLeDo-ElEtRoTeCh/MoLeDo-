@@ -63,3 +63,18 @@ function estoqueSugestoesModelos(){
 }
 
 function estoqueFmtValor(v){return v===''||v==null||isNaN(Number(v))?'—':fmtVal(v);}
+
+// v3.13: a Ana (login dela) só vê o estoque, não edita.
+function estSoLeitura(){return window.MOLEDO_PERFIL==='ana';}
+
+// v3.13: preço achado lá fora (AliExpress, Alibaba...). Mostra só link http/https.
+function estLinkSeguro(u){u=String(u||'').trim();return /^https?:\/\//i.test(u)?u:'';}
+function estForaHTML(p){
+  var temPreco=p.precoFora!==''&&p.precoFora!=null;
+  if(!temPreco&&!p.linkFora)return '';
+  var link=estLinkSeguro(p.linkFora);
+  var h='🌎 Lá fora: '+(temPreco?'<b>'+estoqueFmtValor(p.precoFora)+'</b>':'—');
+  if(p.preco!==''&&p.preco!=null)h+=' · vendemos <b>'+estoqueFmtValor(p.preco)+'</b>';
+  if(link)h+=' · <a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();">ver anúncio</a>';
+  return h;
+}

@@ -7,6 +7,7 @@ var _estDitadoItens=[];
 var _estDitadoUltimo=null; // o que o último cadastro por voz fez, para desfazer
 
 function abrirDitadoEstoque(){
+  if(estSoLeitura())return;
   if(_estVozLigada||_estVoz){_estVozProcessar=false;estVozParar();}
   var temVoz=estVozDisponivel();
   openModal('<div class="modal-title">🎙️ Falar peças</div>'+

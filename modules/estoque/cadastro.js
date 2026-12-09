@@ -2,6 +2,7 @@
 var _estEditId=null;
 
 function abrirCadastroPeca(id){
+  if(estSoLeitura())return;
   var e=estoqueDados(),p=id?estoquePeca(id):null;
   _estEditId=p?p.id:null;
   var catSel=p?p.cat:(_estCatFiltro!=='todas'?_estCatFiltro:(e.categorias[0]?e.categorias[0].id:''));
@@ -21,6 +22,10 @@ function abrirCadastroPeca(id){
       '<div class="form-group"><label class="form-label">Custo (R$)</label><input id="est-f-custo" class="form-input" type="number" inputmode="decimal" min="0" step="0.01" value="'+v(p?p.custo:'')+'"></div>'+
       '<div class="form-group"><label class="form-label">Preço de venda (R$)</label><input id="est-f-preco" class="form-input" type="number" inputmode="decimal" min="0" step="0.01" value="'+v(p?p.preco:'')+'"></div>'+
     '</div>'+
+    '<div class="est-grid2">'+
+      '<div class="form-group"><label class="form-label">🌎 Preço lá fora (R$)</label><input id="est-f-pfora" class="form-input" type="number" inputmode="decimal" min="0" step="0.01" value="'+v(p?p.precoFora:'')+'" placeholder="AliExpress, Alibaba…"></div>'+
+      '<div class="form-group"><label class="form-label">Link do anúncio</label><input id="est-f-lfora" class="form-input" type="url" inputmode="url" value="'+v(p&&p.linkFora)+'" placeholder="https://…"></div>'+
+    '</div>'+
     '<div class="form-group"><label class="form-label">Local / gaveta</label><input id="est-f-local" class="form-input" placeholder="Ex.: Gaveta 3, Caixa azul" value="'+v(p&&p.local)+'"></div>'+
     '<div class="form-group"><label class="form-label">Observação</label><textarea id="est-f-obs" class="form-input" placeholder="Opcional">'+v(p&&p.obs)+'</textarea></div>'+
     '<div class="modal-actions">'+
@@ -37,6 +42,7 @@ function estNumCampo(id){
 }
 
 function salvarPeca(){
+  if(estSoLeitura())return;
   var nome=(document.getElementById('est-f-nome').value||'').trim();
   if(!nome){showToast('⚠️ Coloque o nome da peça.');return;}
   var e=estoqueDados(),agora=new Date().toISOString();
@@ -50,6 +56,8 @@ function salvarPeca(){
   p.minimo=estNumCampo('est-f-min');
   p.custo=estNumCampo('est-f-custo');
   p.preco=estNumCampo('est-f-preco');
+  p.precoFora=estNumCampo('est-f-pfora');
+  p.linkFora=(document.getElementById('est-f-lfora').value||'').trim();
   p.local=(document.getElementById('est-f-local').value||'').trim();
   p.obs=(document.getElementById('est-f-obs').value||'').trim();
   p.atualizado=agora;
@@ -65,6 +73,7 @@ function salvarPeca(){
 }
 
 function apagarPeca(id){
+  if(estSoLeitura())return;
   var p=estoquePeca(id);if(!p)return;
   if(!confirm('Apagar a peça "'+p.nome+'" e o histórico dela?'))return;
   var e=estoqueDados();

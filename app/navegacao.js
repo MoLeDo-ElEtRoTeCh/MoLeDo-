@@ -22,6 +22,7 @@ function renderTab(tab){
   else if(tab==='diagnostico')renderDiagnosticoLista();
   else if(tab==='relatorio')renderRelatorio();
   else if(tab==='estoque')renderEstoque();
+  else if(tab==='finalizados')renderFinalizados();
 }
 
-function renderAll(){if(typeof sincronizarCobrancasPagas==='function')sincronizarCobrancasPagas();purgarLixeira();purgarLembretesFeitos();updateAlertBanner();renderBadges();renderTab(currentTab);renderContador();criarBotaoFlutuante();}
+function renderAll(){if(typeof sincronizarCobrancasPagas==='function')sincronizarCobrancasPagas();purgarLixeira();purgarLembretesFeitos();updateAlertBanner();renderBadges();if(typeof anaAtualizarBadge==='function')anaAtualizarBadge();renderTab(currentTab);renderContador();criarBotaoFlutuante();}

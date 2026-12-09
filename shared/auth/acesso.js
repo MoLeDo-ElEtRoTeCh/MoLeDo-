@@ -12,13 +12,13 @@ function mostrarLoginSeguro(){
       <div style="font-family:\'Rajdhani\',sans-serif;font-size:19px;font-weight:600;color:#00b8d9;letter-spacing:1.5px;margin-bottom:6px;text-align:center;">Tecnologia é nossa paixão ⚡</div>
       <div style="font-size:11px;color:#334466;letter-spacing:2px;text-transform:uppercase;text-align:center;">Assistência Técnica · Robôs Aspiradores</div>
     </div>
-    <div style="background:#111520;border:1px solid #1e2d45;border-radius:16px;padding:24px;width:100%;max-width:340px;">
+    <form id="login-form" method="post" action="#" autocomplete="on" onsubmit="event.preventDefault();window._fazerLogin();" style="background:#111520;border:1px solid #1e2d45;border-radius:16px;padding:24px;width:100%;max-width:340px;">
       <div style="font-family:'Orbitron',monospace;font-size:14px;font-weight:700;color:#00e5ff;margin-bottom:20px;">🔐 Acesso Restrito</div>
-      <div style="margin-bottom:12px;"><input id="login-email" type="email" placeholder="E-mail" style="width:100%;background:#0e1118;border:1px solid #1e2d45;border-radius:8px;padding:12px;color:#e0f0ff;font-family:\'Rajdhani\',sans-serif;font-size:14px;outline:none;"></div>
-      <div style="margin-bottom:16px;"><input id="login-senha" type="password" placeholder="Senha" style="width:100%;background:#0e1118;border:1px solid #1e2d45;border-radius:8px;padding:12px;color:#e0f0ff;font-family:\'Rajdhani\',sans-serif;font-size:14px;outline:none;"></div>
+      <div style="margin-bottom:12px;"><input id="login-email" name="email" type="email" autocomplete="username" placeholder="E-mail" style="width:100%;background:#0e1118;border:1px solid #1e2d45;border-radius:8px;padding:12px;color:#e0f0ff;font-family:\'Rajdhani\',sans-serif;font-size:14px;outline:none;"></div>
+      <div style="margin-bottom:16px;"><input id="login-senha" name="password" type="password" autocomplete="current-password" placeholder="Senha" style="width:100%;background:#0e1118;border:1px solid #1e2d45;border-radius:8px;padding:12px;color:#e0f0ff;font-family:\'Rajdhani\',sans-serif;font-size:14px;outline:none;"></div>
       <div id="login-erro" style="color:#ff1744;font-size:12px;margin-bottom:10px;display:none;"></div>
-      <button onclick="window._fazerLogin()" style="width:100%;background:linear-gradient(135deg,#007ea8,#005f7f);border:1px solid #007ea8;color:#fff;padding:13px;border-radius:10px;font-family:\'Rajdhani\',sans-serif;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:1px;">ENTRAR</button>
-    </div>`;
+      <button type="submit" style="width:100%;background:linear-gradient(135deg,#007ea8,#005f7f);border:1px solid #007ea8;color:#fff;padding:13px;border-radius:10px;font-family:\'Rajdhani\',sans-serif;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:1px;">ENTRAR</button>
+    </form>`;
   document.body.appendChild(el);
 }
   window._mostrarLoginSeguro=mostrarLoginSeguro;

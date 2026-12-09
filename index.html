@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="css/print.css">
 <link rel="stylesheet" href="css/notificacoes.css">
 <link rel="stylesheet" href="css/estoque.css">
+<link rel="stylesheet" href="css/ana.css">
 <style id="access-gate-style">
 html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escolha-overlay):not(#pub-ficha){display:none!important;}
 </style>
@@ -31,7 +32,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <body>
 <script src="shared/auth/acesso.js"></script>
 <div id="app-header">
-  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.12</div>
+  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.13</div>
   <img src="https://moledo-eletrotech.github.io/MoLeDo-/logo.png" style="max-height:115px;width:auto;display:block;margin:0 auto;" alt="MoLeDo ElEtRoTeCh">
 </div>
 <div id="alert-banner"><div id="alert-pulse"></div><div id="alert-ticker-wrap"><div id="alert-ticker"><span id="alert-text"></span></div></div></div>
@@ -41,9 +42,10 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
   <button class="tab-btn" onclick="switchTab('fila')">🔧 Fila</button>
   <button class="tab-btn" onclick="switchTab('garantia')">🛡️ Garantia</button>
   <button class="tab-btn" onclick="switchTab('etiqueta')">🏷️ Etiquetas</button>
-  <button class="tab-btn" onclick="switchTab('estoque')">📦 Estoque</button>
+  <button class="tab-btn" data-ana="1" onclick="switchTab('estoque')">📦 Estoque</button>
   <button class="tab-btn" onclick="switchTab('relatorio')">📊 Relatório</button>
   <button class="tab-btn" onclick="switchTab('lixeira')">🗑️ Lixeira<span class="tab-badge gray" id="badge-lixeira" style="display:none"></span></button>
+  <button class="tab-btn tab-so-ana" data-ana="1" onclick="switchTab('finalizados')">✅ Pedidos finalizados<span class="tab-badge" id="badge-finalizados" style="display:none"></span></button>
 </div>
 <div id="content">
   <div id="tab-clientes" class="tab-pane active">
@@ -89,6 +91,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
   <div id="tab-lixeira" class="tab-pane"><div id="lixeira-list"></div></div>
   <div id="tab-etiqueta" class="tab-pane"><div id="etiqueta-ui"></div></div>
   <div id="tab-estoque" class="tab-pane"><div id="estoque-ui"></div></div>
+  <div id="tab-finalizados" class="tab-pane"><div id="finalizados-ui"></div></div>
   <div id="tab-diagnostico" class="tab-pane"><div id="diagnostico-list"></div></div>
   <div id="tab-relatorio" class="tab-pane"><div id="relatorio-list"></div></div>
 </div>
@@ -222,6 +225,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <script src="modules/estoque/categorias.js"></script>
 <script src="modules/estoque/voz.js"></script>
 <script src="modules/estoque/ditado.js"></script>
+<script src="modules/ana/finalizados.js"></script>
 <script src="modules/financeiro/valores.js"></script>
 <script src="modules/financeiro/pagamentos.js"></script>
 <script src="modules/financeiro/cartoes.js"></script>
@@ -287,7 +291,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import{getFirestore,doc,getDoc,runTransaction}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import{getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
+import{initializeAuth,browserSessionPersistence,browserLocalPersistence,signInWithEmailAndPassword,signOut,onAuthStateChanged}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import{initializeAppCheck,ReCaptchaEnterpriseProvider}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js';
 
 const firebaseConfig={
@@ -308,7 +312,20 @@ if(RECAPTCHA_SITE_KEY){
   catch(e){console.log('app check error',e);}
 }
 const db=getFirestore(app);
-const auth=getAuth(app);
+// v3.13: o login vale só enquanto o app está aberto (fechou o app = pede login de novo).
+// O e-mail e a senha ficam guardados pelo gerenciador de senhas do Chrome, não pelo app.
+// Exceção: o painel da loja (A20s) continua logado direto, para não perder aviso e campainha.
+const PAINEL_LOJA=(function(){try{return localStorage.getItem('moledo_painel')==='1';}catch(e){return false;}})();
+const auth=initializeAuth(app,{persistence:PAINEL_LOJA?browserLocalPersistence:browserSessionPersistence});
+// Apaga o login antigo que ficava gravado no aparelho (antes da v3.13). No painel da loja não apaga.
+if(!PAINEL_LOJA){try{if(window.indexedDB)indexedDB.deleteDatabase('firebaseLocalStorageDb');}catch(e){}}
+// v3.13: quem entrou. A conta do Luiz (dono) abre tudo; qualquer outra conta liberada nas regras abre a área da Ana.
+const DONO_UID='RAlnAWSxQOYIOU1cIYO1w7tQsve2';
+function definirPerfil(user){
+  window.MOLEDO_PERFIL=(user&&user.uid===DONO_UID)?'luiz':'ana';
+  document.documentElement.setAttribute('data-perfil',window.MOLEDO_PERFIL);
+  return window.MOLEDO_PERFIL;
+}
 
 // Ponte mínima para o fluxo Zebra. O token fica somente em memória e nunca é salvo.
 window._getPrintCurrentUid=function(){return auth.currentUser?auth.currentUser.uid:null;};
@@ -683,7 +700,7 @@ function addLogoutBtn(){
     btn.onclick=sairComSeguranca;toolbar.appendChild(btn);
     header.appendChild(toolbar);
     renderContador();
-    if(typeof iniciarAvisosSecretaria==='function')iniciarAvisosSecretaria();
+    if(window.MOLEDO_PERFIL!=='ana'&&typeof iniciarAvisosSecretaria==='function')iniciarAvisosSecretaria();
   }
 }
 
@@ -720,8 +737,10 @@ async function validarAcesso(user){
   }
   let limite;
   try{
+    // v3.13: usa o acesso já salvo nesta abertura (o Firebase renova sozinho quando vence),
+    // em vez de pedir um novo ao servidor toda vez.
     const token=await Promise.race([
-      user.getIdToken(true),
+      user.getIdToken(false),
       new Promise((_,reject)=>{limite=setTimeout(()=>reject(new Error('VALIDACAO_TIMEOUT')),15000);})
     ]);
     if(!token)throw new Error('SESSAO_NAO_VALIDADA');
@@ -735,13 +754,20 @@ async function validarAcesso(user){
   }finally{clearTimeout(limite);}
 }
 function liberarAcessoValidado(){
+  var perfil=definirPerfil(auth.currentUser);
   var overlay=document.getElementById('login-overlay');if(overlay)overlay.remove();
   var qrOverlay=document.getElementById('qr-escolha-overlay');if(qrOverlay)qrOverlay.remove();
   if(!interfacePreparada){
     interfacePreparada=true;
     addLogoutBtn();
-    criarBotaoFlutuante();
-    if(!(typeof secretariaModoPainel==='function'&&secretariaModoPainel()))verificarBackupSemanal(); // v3.7: no painel da loja não pergunta
+    if(perfil==='ana'){
+      // Área da Ana: só Pedidos finalizados e Estoque (sem backup, secretária nem botão +).
+      switchTab('finalizados');
+    }else{
+      if(currentTab==='finalizados')switchTab('clientes');
+      criarBotaoFlutuante();
+      if(!(typeof secretariaModoPainel==='function'&&secretariaModoPainel()))verificarBackupSemanal(); // v3.7: no painel da loja não pergunta
+    }
     loadFromFirebase();
   }else if(nuvemCarregada){
     // Revalidação (volta da internet / a cada 50 min): a nuvem já foi carregada nesta sessão.

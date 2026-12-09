@@ -19,11 +19,13 @@ function abrirFichaPeca(id){
     '<div class="est-ficha-valores">'+
       linha('Custo',p.custo!==''&&p.custo!=null?estoqueFmtValor(p.custo):'')+
       linha('Preço de venda',p.preco!==''&&p.preco!=null?estoqueFmtValor(p.preco):'')+
+      linha('🌎 Preço lá fora',p.precoFora!==''&&p.precoFora!=null?estoqueFmtValor(p.precoFora):'')+
     '</div>'+
+    (estLinkSeguro(p.linkFora)?'<div class="est-fora" style="margin-top:6px;">🌎 <a href="'+esc(estLinkSeguro(p.linkFora))+'" target="_blank" rel="noopener noreferrer">Ver anúncio lá fora</a></div>':'')+
     (compat?'<div class="form-label" style="margin-top:10px;">Serve nos equipamentos</div><div class="est-ficha-compat">'+compat+'</div>':'')+
     (p.obs?'<div class="form-label" style="margin-top:10px;">Observação</div><div class="est-ficha-obs">'+esc(p.obs)+'</div>':'')+
     '<div class="modal-actions">'+
       '<button class="btn btn-close" onclick="closeModal()">Fechar</button>'+
-      '<button class="btn btn-cyan" onclick="abrirCadastroPeca(\''+p.id+'\')">✏️ Editar</button>'+
+      (estSoLeitura()?'':'<button class="btn btn-cyan" onclick="abrirCadastroPeca(\''+p.id+'\')">✏️ Editar</button>')+
     '</div>');
 }

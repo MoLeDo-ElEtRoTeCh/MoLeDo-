@@ -1,0 +1,39 @@
+/* v3.13: área da Ana (login dela abre só Pedidos finalizados e Estoque) */
+html:not([data-perfil="ana"]) .tab-so-ana{display:none!important;}
+html[data-perfil="ana"] #tabs-bar{grid-template-columns:1fr 1fr;}
+html[data-perfil="ana"] #tabs-bar .tab-btn:not([data-ana]){display:none!important;}
+html[data-perfil="ana"] #tabs-bar .tab-btn{font-size:13px;padding:12px 4px 10px;border-bottom:3px solid transparent;}
+html[data-perfil="ana"] #tabs-bar .tab-so-ana{order:-1;}
+html[data-perfil="ana"] #btn-fab,
+html[data-perfil="ana"] #alert-banner,
+html[data-perfil="ana"] #cnt-reparo,
+html[data-perfil="ana"] #btn-lembrete,
+html[data-perfil="ana"] #btn-secretaria,
+html[data-perfil="ana"] #btn-busca,
+html[data-perfil="ana"] #btn-relatorio,
+html[data-perfil="ana"] #cnt-valor{display:none!important;}
+
+.ana-titulo{font-family:'Orbitron',monospace;font-size:12px;font-weight:700;color:var(--cyan2);letter-spacing:2px;text-transform:uppercase;margin:4px 0 12px;}
+.ana-card{border:1px solid rgba(0,230,118,.35);}
+.ana-card.enviado{border-color:var(--border);opacity:.8;}
+.ana-quem{font-size:13px;font-weight:700;color:var(--green);letter-spacing:.5px;}
+.ana-card.enviado .ana-quem{color:var(--text2);}
+.ana-linha{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:6px;}
+.ana-cliente{font-size:17px;font-weight:700;color:var(--text);}
+.ana-equip{font-size:14px;color:var(--cyan);margin-top:2px;}
+.ana-total{text-align:right;white-space:nowrap;}
+.ana-total-rot{font-size:11px;color:var(--text3);text-transform:uppercase;}
+.ana-total-val{font-size:20px;font-weight:700;color:var(--green);}
+.ana-bloco{margin-top:10px;background:var(--bg3);border-radius:8px;padding:8px 10px;}
+.ana-bloco-rot{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;}
+.ana-defeito{font-size:14px;color:var(--text);white-space:pre-wrap;}
+.ana-servicos{font-size:13px;color:var(--text2);}
+.ana-msg{margin-top:10px;}
+.ana-msg summary{cursor:pointer;font-size:13px;color:var(--cyan2);font-weight:700;}
+.ana-msg pre{white-space:pre-wrap;font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--text2);background:var(--bg3);border-radius:8px;padding:8px;margin-top:6px;max-height:260px;overflow:auto;}
+.ana-enviar{width:100%;justify-content:center;font-size:16px;padding:12px;margin-top:12px;}
+.ana-info{font-size:12px;color:var(--text3);margin-top:6px;}
+
+/* Estoque: preço lá fora */
+.est-fora{font-size:12px;color:var(--yellow);margin-top:3px;}
+.est-fora a{color:var(--cyan);}
