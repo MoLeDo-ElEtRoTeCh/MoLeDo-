@@ -2,8 +2,8 @@ function zebraEstadoInfo(p){
   var state=p&&p.state?p.state:'';
   var map={
     creating:['Preparando trabalho','var(--cyan)','Gerando o pedido com um único UUID.'],
-    queued:['Aguardando o Pico','var(--yellow)','O trabalho foi aceito e aguarda o Pico buscar a etiqueta.'],
-    claimed:['Etiqueta recebida pelo Pico','var(--cyan)','O Pico reservou este trabalho.'],
+    queued:['Aguardando o computador da oficina','var(--yellow)','O trabalho foi aceito e aguarda o computador da oficina buscar a etiqueta.'],
+    claimed:['Etiqueta recebida pelo computador','var(--cyan)','O computador da oficina pegou este trabalho.'],
     sending:['Enviando dados à Zebra','var(--cyan)','A transferência USB está em andamento.'],
     usb_sent:['Etiqueta enviada','var(--green)','Envio confirmado pelo computador. Não é necessário confirmar o papel.'],
     failed:['Trabalho não concluído','var(--red)','A tentativa terminou sem sucesso. Nenhuma nova impressão será automática.'],
@@ -50,6 +50,9 @@ function zebraProcessarStatus(data){
   renderEtiqueta();
 }
 
+// Só a etiqueta de garantia do robô marca "impressa" (nota e peça do estoque não).
+function zebraKindRobo(kind){return !kind||kind==='garantia';}
+
 function zebraMarcarImpressa(roboId){
   if(!DB.etqImpressas)DB.etqImpressas=[];
   if(DB.etqImpressas.indexOf(roboId)===-1)DB.etqImpressas.push(roboId);
@@ -75,7 +78,7 @@ function zebraRegistrarEnvio(p){
     entry={uid:p.uid,jobId:p.jobId,roboId:p.roboId,numVisual:p.numVisual,kind:p.kind||'garantia',sentAt:Date.now(),evidence:'usb_sent',physicalConfirmed:false};
     history.push(entry);zebraStorageWrite(key,history);
   }
-  if(entry.kind!=='nota'&&!entry.errorReportedAt)zebraMarcarImpressa(entry.roboId);
+  if(zebraKindRobo(entry.kind)&&!entry.errorReportedAt)zebraMarcarImpressa(entry.roboId);
 }
 
 function zebraConcluirLoteAutomatico(){
@@ -105,17 +108,17 @@ function zebraInformarProblemaEnvio(jobId){
   var key='moledo_zebra_sent_v1',history=zebraStorageRead(key)||[],uid=window._getPrintCurrentUid();
   var entry=history.find(function(x){return x.uid===uid&&x.jobId===jobId;});if(!entry)return;
   entry.errorReportedAt=Date.now();zebraStorageWrite(key,history);
-  if(entry.kind!=='nota'){
+  if(zebraKindRobo(entry.kind)){
     DB.etqImpressas=(DB.etqImpressas||[]).filter(function(id){return id!==entry.roboId;});saveDB();etqAba='nao';
   }
   renderEtiqueta();
-  showToast(entry.kind==='nota'?'Problema registrado. Use Abrir nota para preparar um novo envio.':'Etiqueta devolvida a Não impressas. Nenhum reenvio automático.',8000);
+  showToast(entry.kind==='nota'?'Problema registrado. Use Abrir nota para preparar um novo envio.':entry.kind==='peca'?'Problema registrado. Imprima de novo pela ficha da peça no Estoque.':'Etiqueta devolvida a Não impressas. Nenhum reenvio automático.',8000);
 }
 
 function zebraInformarProblemaRobo(roboId){
   var key='moledo_zebra_sent_v1',history=zebraStorageRead(key)||[],uid=window._getPrintCurrentUid();
   if(!uid)return;
-  history.forEach(function(x){if(x.uid===uid&&x.roboId===roboId&&x.kind!=='nota')x.errorReportedAt=Date.now();});
+  history.forEach(function(x){if(x.uid===uid&&x.roboId===roboId&&zebraKindRobo(x.kind))x.errorReportedAt=Date.now();});
   zebraStorageWrite(key,history);
   DB.etqImpressas=(DB.etqImpressas||[]).filter(function(id){return id!==roboId;});saveDB();etqAba='nao';renderEtiqueta();
   showToast('Etiqueta devolvida a Não impressas. Envie novamente quando desejar.',7000);
@@ -124,10 +127,11 @@ function zebraInformarProblemaRobo(roboId){
 function zebraRenderHistoricoEnvios(){
   var list=zebraEnviosRegistrados().slice().reverse();if(!list.length)return '';
   return '<div style="margin:14px 0;"><b>Envios deste aparelho · etiquetas e notas</b><p style="font-size:12px;color:var(--text2);">O computador verifica o envio. Se houver problema no papel, informe abaixo. Nada será reenviado automaticamente.</p>'+list.map(function(x){
-    var r=DB.robos.find(function(r){return r.id===x.roboId;}),c=r&&DB.clientes.find(function(c){return c.id===r.clienteId;});
-    var nome=r?zebraNomeLista(r,c):'Equipamento';
-    var action=x.errorReportedAt?'<span style="color:var(--orange);">Problema informado · '+(x.kind==='nota'?'nota disponível para nova tentativa':'em Não impressas')+'</span>':'<button class="btn btn-del" data-job="'+esc(x.jobId)+'" onclick="zebraInformarProblemaEnvio(this.dataset.job)">Não imprimiu / deu erro</button>';
+    var peca=x.kind==='peca';
+    var r=peca?null:DB.robos.find(function(r){return r.id===x.roboId;}),c=r&&DB.clientes.find(function(c){return c.id===r.clienteId;});
+    var nome=peca?estEtqNomeHistorico(x.roboId):(r?zebraNomeLista(r,c):'Equipamento');
+    var action=x.errorReportedAt?'<span style="color:var(--orange);">Problema informado · '+(x.kind==='nota'?'nota disponível para nova tentativa':peca?'imprima de novo pela ficha da peça':'em Não impressas')+'</span>':'<button class="btn btn-del" data-job="'+esc(x.jobId)+'" onclick="zebraInformarProblemaEnvio(this.dataset.job)">Não imprimiu / deu erro</button>';
     if(x.kind==='nota'&&r)action+=' <button class="btn btn-close" data-robo="'+esc(r.id)+'" onclick="abrirNotaRapida(this.dataset.robo)">Abrir nota</button>';
-    return '<div style="padding:10px;margin:8px 0;border:1px solid var(--border);border-radius:8px;"><div>'+esc(nome)+' · #'+esc(String(x.numVisual||0).padStart(3,'0'))+' · '+(x.kind==='nota'?'Nota':'Etiqueta')+'</div><div style="font-size:11px;color:var(--text3);margin:5px 0;">'+esc(new Date(x.sentAt).toLocaleString('pt-BR'))+' · …'+esc(x.jobId.slice(-8))+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;">'+action+'</div></div>';
+    return '<div style="padding:10px;margin:8px 0;border:1px solid var(--border);border-radius:8px;"><div>'+esc(nome)+(peca?' · Peça do estoque':' · #'+esc(String(x.numVisual||0).padStart(3,'0'))+' · '+(x.kind==='nota'?'Nota':'Etiqueta'))+'</div><div style="font-size:11px;color:var(--text3);margin:5px 0;">'+esc(new Date(x.sentAt).toLocaleString('pt-BR'))+' · …'+esc(x.jobId.slice(-8))+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;">'+action+'</div></div>';
   }).join('')+'</div>';
 }

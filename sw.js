@@ -1,12 +1,78 @@
-// Service worker do MoLeDo: só cuida da notificação da secretária.
-// Não guarda nem intercepta nada do app (sem cache).
+// Service worker do MoLeDo: notificação da secretária e (v3.14) cópia do app no celular.
+// v3.14: guarda os arquivos do app (HTML, JS, CSS, imagens, Firebase, fontes) no celular.
+// Abre na hora com a cópia guardada e, por trás, baixa a versão nova para a próxima abertura.
+// Dados (Firestore, login, Worker, Zebra) NUNCA passam pela cópia: vão sempre direto pela internet.
 // v3.7: a notificação já mostra o aviso (o Worker manda cifrado, o navegador abre sozinho)
 // e o URGENTE vibra mais forte. Celular inscrito antes da v3.7 recebe só o toque: aí a
 // notificação pergunta ao Worker apenas se o aviso mais novo é urgente (sem nome nem telefone).
 var SINAL_URL = 'https://moledo-secretaria.moledoeletrotech.workers.dev/sinal';
 
+var CACHE_APP = 'moledo-app-v1';
+
 self.addEventListener('install', function () { self.skipWaiting(); });
-self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
+self.addEventListener('activate', function (e) {
+  e.waitUntil(
+    caches.keys().then(function (nomes) {
+      return Promise.all(nomes.map(function (n) {
+        if (n.indexOf('moledo-app-') === 0 && n !== CACHE_APP) return caches.delete(n);
+      }));
+    }).catch(function () {}).then(function () { return self.clients.claim(); })
+  );
+});
+
+function podeGuardar(url) {
+  if (url.origin === self.location.origin) return url.pathname.slice(-6) !== '/sw.js';
+  if (url.href.indexOf('https://www.gstatic.com/firebasejs/') === 0) return true;
+  return url.host === 'fonts.googleapis.com' || url.host === 'fonts.gstatic.com';
+}
+
+// Na primeira vez o app abre antes do service worker existir: a página manda a lista
+// dos arquivos que acabou de usar e eles são guardados (vêm do cache do navegador, sem gastar internet).
+self.addEventListener('message', function (e) {
+  var d = e.data;
+  if (!d || d.tipo !== 'guardar-app' || !Array.isArray(d.urls)) return;
+  e.waitUntil(caches.open(CACHE_APP).then(function (cache) {
+    return Promise.all(d.urls.slice(0, 400).map(function (u) {
+      var url;
+      try { url = new URL(u, self.registration.scope); } catch (err) { return null; }
+      if (!podeGuardar(url)) return null;
+      var pagina = url.origin === self.location.origin && url.pathname === new URL(self.registration.scope).pathname;
+      var chave = pagina ? self.registration.scope : url.href;
+      return cache.match(chave, pagina ? { ignoreSearch: true } : undefined).then(function (ja) {
+        if (ja) return null;
+        return fetch(url.href).then(function (r) {
+          if (r && (r.ok || r.type === 'opaque') && !r.redirected) return cache.put(chave, r);
+        }).catch(function () {});
+      });
+    }));
+  }).catch(function () {}));
+});
+
+self.addEventListener('fetch', function (e) {
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var url;
+  try { url = new URL(req.url); } catch (err) { return; }
+  if (!podeGuardar(url)) return;
+  var navegacao = req.mode === 'navigate';
+  // A página do app é guardada numa chave só (o QR abre com ?robo=..., o resto da URL é igual).
+  var chave = navegacao ? self.registration.scope : req;
+  e.respondWith(
+    caches.open(CACHE_APP).then(function (cache) {
+      return cache.match(chave, navegacao ? { ignoreSearch: true } : undefined).then(function (guardado) {
+        var daRede = fetch(req).then(function (r) {
+          if (r && (r.ok || r.type === 'opaque') && !(navegacao && r.redirected)) cache.put(chave, r.clone()).catch(function () {});
+          return r;
+        });
+        if (guardado) {
+          e.waitUntil(daRede.catch(function () {}));
+          return guardado;
+        }
+        return daRede;
+      });
+    }).catch(function () { return fetch(req); })
+  );
+});
 
 function lerAviso(e) {
   if (!e.data) return null;

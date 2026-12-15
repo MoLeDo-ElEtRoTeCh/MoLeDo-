@@ -48,7 +48,6 @@ async function zebraConsultarPendente(manual,forceRefresh){
 
 function zebraRetomarPendente(){
   zebraLiberarEnviosConcluidos();
-  zebraMigrarRejeicaoConfirmada();
   var b=zebraLerLote(),p=zebraLerPendente();
   if(b&&b.state==='running')zebraPausarLote('Página/sessão recarregada. Confira o progresso e continue manualmente.');
   if(p&&typeof window._getPrintCurrentUid==='function'&&window._getPrintCurrentUid()===p.uid)zebraConsultarPendente(false);

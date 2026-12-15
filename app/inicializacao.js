@@ -69,9 +69,13 @@ verificarLembretes();
 verificarAgendamentos();
 setInterval(function(){verificarLembretes();verificarAgendamentos();},60000);
 window._qrRoboId=null;
+window._qrPecaId=null;
 (function(){
   var hash=window.location.hash;
   if(hash&&hash.indexOf('robo=')!==-1){
     window._qrRoboId=hash.split('robo=')[1];
   }
+  // v3.14: QR da etiqueta da peça do estoque (abre a ficha depois do login).
+  var mp=hash&&/[#&]peca=([a-zA-Z0-9_-]{1,64})/.exec(hash);
+  if(mp)window._qrPecaId=mp[1];
 })();

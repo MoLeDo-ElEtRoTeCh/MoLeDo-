@@ -1,4 +1,4 @@
-['abrirPreviaNotaEtiqueta','zebraInformarProblemaEnvio','zebraInformarProblemaRobo','imprimirSelecionadas','zebraImprimirNota','zebraExecutarProximoLote','zebraConsultarPendente',
+['abrirPreviaNotaEtiqueta','zebraInformarProblemaEnvio','zebraInformarProblemaRobo','imprimirSelecionadas','zebraImprimirNota','estEtqImprimir','estEtqConfirmarLote','zebraExecutarProximoLote','zebraConsultarPendente',
  'zebraRetomarPendente','zebraContinuarLote','zebraCancelarLote',
  'zebraFinalizarLote','zebraFinalizarUsbSent','zebraEncerrarFalha',
  'zebraResolverUncertain'].forEach(function(name){

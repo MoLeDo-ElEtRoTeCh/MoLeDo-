@@ -67,7 +67,7 @@ async function zebraExecutarProximoLote(){
   zebraActionLocked=true;
   var creationResponseReceived=false;
   try{
-    var payload=b.kind==='nota'?zebraPayloadPaginaNota(snapshot,item):await zebraMontarPayloadBitmap(snapshot.r,snapshot.c);
+    var payload=b.kind==='nota'?zebraPayloadPaginaNota(snapshot,item):b.kind==='peca'?zebraPayloadPeca(snapshot,item):await zebraMontarPayloadBitmap(snapshot.r,snapshot.c);
     payload.job_id=item.jobId;
     var ctx=await window._getPrintAuthContext(false);zebraCheckUid(b.uid);
     if(ctx.uid!==b.uid)throw new Error('USUARIO_ALTERADO');
@@ -95,24 +95,22 @@ async function zebraExecutarProximoLote(){
   }finally{zebraActionLocked=false;renderEtiqueta();}
 }
 
-// Aviso em português simples quando a ponte da Zebra (computador da oficina) está desligada.
-// A etiqueta não foi impressa e volta para "Não impressas"; nada é reenviado sozinho.
+// Aviso em português simples quando a Zebra não pegou a etiqueta (v3.14).
+// O serviço só sabe que o computador da oficina não buscou a etiqueta. Isso acontece com o
+// computador desligado E também com a Zebra desligada, sem papel, com a tampa aberta ou fora do USB
+// (o computador não pega etiqueta se a Zebra não está pronta). A etiqueta não foi impressa e nada é reenviado sozinho.
 function zebraAvisoImpressoraDesligada(){
-  openModal('<div class="modal-title">🖨️ A impressora não respondeu</div>'+
+  openModal('<div class="modal-title">🖨️ A Zebra não pegou a etiqueta</div>'+
     '<div style="font-size:14px;color:var(--text2);line-height:1.5;">'+
-      'A etiqueta <b>não foi impressa</b>. O computador da oficina, que leva as etiquetas até a Zebra, está desligado ou ainda ligando.<br><br>'+
-      '<b>O que fazer:</b><br>'+
-      '1. Confira se o <b>computador da oficina está ligado</b> e com internet.<br>'+
-      '2. Confira se a <b>Zebra está ligada</b> e no cabo USB.<br>'+
-      '3. Espere uns <b>5 minutos</b>: a ligação com a impressora volta sozinha.<br>'+
-      '4. Toque de novo no botão 🖨️ da etiqueta.'+
+      'A etiqueta <b>não foi impressa</b>. Pode ser o <b>computador da oficina</b> ou a <b>própria Zebra</b>.<br><br>'+
+      '<b>Confira:</b><br>'+
+      '1. A <b>Zebra está ligada</b>, com a <b>luz verde</b> e sem piscar vermelho.<br>'+
+      '2. Tem <b>papel</b> e a <b>tampa está bem fechada</b>.<br>'+
+      '3. O <b>cabo USB</b> está no computador.<br>'+
+      '4. O <b>computador da oficina está ligado</b> e com internet.<br>'+
+      '5. Arrumou? Espere uns segundos e toque de novo em 🖨️. Se o computador acabou de ligar, espere até 5 minutos.'+
     '</div>'+
     '<div class="modal-actions"><button class="btn btn-cyan" onclick="closeModal()">Entendi</button></div>');
-}
-
-// Compatibility with old handlers: finished jobs are released without a dialog.
-function zebraAbrirConfirmacaoLote(){
-  zebraLiberarEnviosConcluidos();renderEtiqueta();
 }
 
 function zebraFinalizarLote(){

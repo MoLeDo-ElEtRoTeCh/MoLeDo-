@@ -1,5 +1,5 @@
 // ── ESTOQUE: ficha da peça (tudo que precisa saber) ──
-// Esta é a tela que o QR Code da etiqueta vai abrir (etapa da etiqueta).
+// Esta é a tela que o QR Code da etiqueta Zebra da peça abre (#peca=id, v3.14).
 function abrirFichaPeca(id){
   var p=estoquePeca(id);if(!p){showToast('⚠️ Peça não encontrada.');return;}
   var qtd=estoqueQtd(p.id),min=Number(p.minimo)||0;
@@ -26,6 +26,7 @@ function abrirFichaPeca(id){
     (p.obs?'<div class="form-label" style="margin-top:10px;">Observação</div><div class="est-ficha-obs">'+esc(p.obs)+'</div>':'')+
     '<div class="modal-actions">'+
       '<button class="btn btn-close" onclick="closeModal()">Fechar</button>'+
+      '<button class="btn btn-primary" onclick="abrirEtiquetaPeca(\''+p.id+'\')">🏷️ Etiqueta</button>'+
       (estSoLeitura()?'':'<button class="btn btn-cyan" onclick="abrirCadastroPeca(\''+p.id+'\')">✏️ Editar</button>')+
     '</div>');
 }

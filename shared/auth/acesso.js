@@ -29,14 +29,31 @@ function mostrarLoginSeguro(){
     var erro=document.getElementById('login-erro');
     if(erro){erro.textContent=mensagem||'Validando acesso...';erro.style.display='block';}
   };
-  window._fazerLogin=function(){window._bloquearAcesso('Sem conexão. Não foi possível validar o acesso.');};
-  window._bloquearAcesso(navigator.onLine?'Validando acesso...':'Sem conexão. Não foi possível validar o acesso.');
-  // v3.7: só diz "Sem conexão" se o login do Firebase nem respondeu em 15 s. Se ele já respondeu
-  // (por exemplo "Faça login para acessar."), a mensagem dele fica na tela.
+  // v3.14: ENTRAR tocado antes do app terminar de carregar não dá mais "Sem conexão":
+  // fica guardado e o login real (index.html) entra sozinho assim que estiver pronto.
+  window._fazerLogin=function(){
+    if(!navigator.onLine){window._bloquearAcesso('Sem conexão. Não foi possível validar o acesso.');return;}
+    window._loginPendente=true;
+    window._bloquearAcesso('Carregando... vai entrar sozinho assim que ficar pronto.');
+  };
+  window._bloquearAcesso(navigator.onLine?'Carregando...':'Sem conexão. Não foi possível validar o acesso.');
+  // v3.7/v3.14: se o login do Firebase ainda não respondeu em 15 s, a internet está lenta
+  // (não é falta de conexão). Só diz "Sem conexão" quando o celular está mesmo sem internet.
   setTimeout(function(){
     if(document.documentElement.getAttribute('data-access-validado')!=='sim'&&!window._authRespondeu)
-      window._bloquearAcesso('Sem conexão. Não foi possível validar o acesso.');
+      window._bloquearAcesso(navigator.onLine?'Internet lenta, ainda carregando... aguarde.':'Sem conexão. Não foi possível validar o acesso.');
   },15000);
+  // v3.14: guarda o app no celular (sw.js). Da próxima vez abre na hora, mesmo com internet ruim.
+  if('serviceWorker' in navigator){
+    addEventListener('load',function(){
+      navigator.serviceWorker.register('sw.js').then(function(){return navigator.serviceWorker.ready;}).then(function(reg){
+        if(navigator.serviceWorker.controller||!reg.active)return; // já controlado: o sw.js guarda sozinho
+        var urls=[location.href];
+        performance.getEntriesByType('resource').forEach(function(r){urls.push(r.name);});
+        reg.active.postMessage({tipo:'guardar-app',urls:urls});
+      }).catch(function(){});
+    });
+  }
   // v3.8: já está logado mas a validação ficou parada (ex.: celular com a tela apagada ao abrir):
   // tenta de novo a cada 15 s, em vez de ficar em "Validando acesso..." para sempre.
   setInterval(function(){

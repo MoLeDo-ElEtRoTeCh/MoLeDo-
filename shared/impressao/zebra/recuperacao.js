@@ -22,18 +22,10 @@ async function zebraResolverUncertain(resultado){
   zebraCheckUid(p.uid);
   var data=await zebraPrintApi('/jobs/'+ZEBRA_PRINTER_ID+'/'+encodeURIComponent(p.jobId)+'/resolve','POST',{acknowledge_uncertain:true});
   if(!data||data.job_id!==p.jobId)throw new Error('UUID_DIVERGENTE');
-  if(resultado==='printed'&&p.kind!=='nota')zebraMarcarImpressa(p.roboId);
+  if(resultado==='printed'&&zebraKindRobo(p.kind))zebraMarcarImpressa(p.roboId);
   if(p.batch)zebraAvancarResolvido(p,'uncertain_resolved_'+resultado);else zebraLimparPendente();
   zebraCooldownUntil=Date.now()+7000;closeModal();renderEtiqueta();
   showToast('Resolução registrada. Nenhum reenvio; restantes pausados.',8000);
-}
-
-function zebraMigrarRejeicaoConfirmada(){
-  var p=zebraLerPendente();
-  if(!p||p.printerId!=='zebra01'||p.jobId!=='dc2f9d8f-b1ff-4778-8aef-b15eb4dd3113')return;
-  zebraCheckUid(p.uid);
-  if(!['creating','reconcile'].includes(p.state))return;
-  zebraEncerrarCriacaoRejeitada(p,{http:409,error:'original_code_not_recovered',evidence:'POST 2026-09-23 09:46:56 BRT + administrative document lookup 404; explicitly authorized recovery',at:Date.now()});
 }
 
 function zebraAvancarResolvido(p,state){

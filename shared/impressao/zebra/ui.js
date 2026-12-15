@@ -149,8 +149,9 @@ function zebraRenderLoteCard(b){
   var title=b.state==='running'?'Enviando '+Math.min(b.index+1,total)+'/'+total:'Lote pausado · item '+Math.min(b.index+1,total)+'/'+total;
   if(b.state==='awaiting_confirmation')title='Envios encerrados · '+sent+'/'+total+' enviados à Zebra';
   if(b.kind==='nota')title='Nota · '+title;
+  if(b.kind==='peca')title='Peça do estoque · '+title;
   var actions='';
-  if(!pending&&b.state==='awaiting_confirmation')actions='<button class="btn btn-green" onclick="zebraAbrirConfirmacaoLote()">Atualizar envios concluídos</button>';
+  if(!pending&&b.state==='awaiting_confirmation')actions='<button class="btn btn-green" onclick="zebraFinalizarLote()">Atualizar envios concluídos</button>';
   else if(!pending&&b.state!=='running')actions='<button class="btn btn-cyan" onclick="zebraContinuarLote()">Continuar somente os não enviados</button><button class="btn btn-close" onclick="zebraCancelarLote()">Encerrar lote</button>';
   return '<div style="padding:12px;margin-bottom:10px;border:1px solid var(--cyan);border-radius:10px;"><b>'+esc(title)+'</b><p>'+sent+' dados enviados à Zebra · '+unsent+' não enviados · '+total+' solicitados.</p><p>'+esc(b.lastError||'Uma cópia por UUID. Sem retry de impressão. O envio concluído libera a fila automaticamente.')+'</p>'+actions+'</div>';
 }

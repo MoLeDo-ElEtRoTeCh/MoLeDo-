@@ -9,9 +9,11 @@ function renderEstoque(){
   var topo='<div class="est-topo">'+
       '<input id="est-busca" class="form-input" type="search" placeholder="🔍 Buscar: peça, código, modelo, gaveta" value="'+esc(_estBusca)+'" oninput="estBuscar(this.value)" autocomplete="off">'+
     '</div>'+
-    (estSoLeitura()?'':'<div class="est-acoes">'+
+    (estSoLeitura()?'':'<button class="btn est-voz-rapido" onclick="abrirDitadoEstoque(true)">🎙️ Falar peça<span>toque, fale e pronto: cadastra sozinho</span></button>'+
+    estRodadaBarraHTML()+
+    '<div class="est-acoes">'+
       '<button class="btn btn-cyan" onclick="abrirCadastroPeca()">➕ Nova peça</button>'+
-      '<button class="btn btn-primary" onclick="abrirDitadoEstoque()">🎙️ Falar peças (IA)</button>'+
+      '<button class="btn btn-primary" onclick="abrirDitadoEstoque()">📝 Ditar várias</button>'+
       '<button class="btn btn-close" onclick="abrirCategoriasEstoque()">🗂️ Categorias</button>'+
     '</div>')+
     '<div class="est-filtros">'+
