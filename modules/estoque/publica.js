@@ -65,12 +65,47 @@ function estDespublicarPeca(pecaId){
   }).catch(function(e){console.log('despublicar peça',e);});
 }
 
-// Explicação para o cliente, feita pela IA do app (a gratuita). Não salva a ficha pública sozinha.
+// Explicação para o cliente.
+// Para os tipos conhecidos de peça o texto é FIXO (a IA grátis errou: disse que a turbina move as rodas).
+// A IA só escreve quando a peça não é de nenhum tipo conhecido, e recebe o texto da categoria como guia.
+// p.descAuto=true marca texto automático (pode ser refeito); texto escrito à mão no cadastro nunca é trocado.
+var EST_DESC_FIXAS=[
+  [/estac|base|dock/, /turbina|motor de suc|ventoinha|aspira/, 'Turbina da estação: é o motor de sucção da base, que puxa a sujeira do reservatório do robô para o saco da estação no esvaziamento automático. Quando falha, a base faz barulho mas não esvazia o robô.'],
+  [null, /turbina|motor de suc|ventoinha|fan motor/, 'A turbina é o motor de sucção do robô: ela gira a ventoinha que puxa a poeira e a sujeira para dentro do reservatório. Quando enfraquece ou faz barulho, o robô perde força de aspiração e deixa sujeira para trás.'],
+  [null, /roda|tracao|tração/, 'O motor da roda é o que faz o robô andar e manobrar pela casa. Quando falha, o robô gira em círculo, trava, fica parado ou mostra erro de roda.'],
+  [null, /escova lateral|escova do canto|lateral/, 'O motor da escova lateral gira a escovinha do canto, que puxa a sujeira dos rodapés e cantos para baixo do robô. Quando falha, a escovinha para de girar e os cantos ficam sujos.'],
+  [null, /escova principal|escova central|rolo|escova/, 'O motor da escova principal gira o rolo de baixo do robô, que varre a sujeira e ajuda a turbina a recolher. Quando falha, o rolo para e aparece erro de escova.'],
+  [null, /lidar|laser|lds/, 'O sensor laser (LiDAR) fica na torrezinha em cima do robô e gira para mapear a casa. Com ele o robô sabe onde está e limpa em linhas organizadas. Quando falha, o robô se perde ou mostra erro do laser.'],
+  [null, /queda|declive|desn|cliff/, 'O sensor de queda fica embaixo do robô e detecta degraus e escadas, para ele não cair. Quando falha, o robô pode parar achando que vai cair ou correr risco perto de escadas.'],
+  [null, /para.?choque|bumper|colis/, 'O sensor do para-choque avisa o robô quando ele encosta num móvel ou parede, para ele desviar. Quando falha, o robô bate e não desvia ou acha que está sempre batendo.'],
+  [null, /bomba/, 'A bomba de água leva a água para o pano ou faz a água circular na estação (água limpa ou água suja). Quando falha, o pano fica seco ou a estação não enche ou não esvazia.'],
+  [null, /bateria/, 'A bateria guarda a energia do robô. Com o tempo ela perde capacidade: o robô passa a limpar por pouco tempo ou desliga antes de terminar.'],
+  [null, /fonte/, 'A fonte transforma a energia da tomada na tensão que a estação e o robô usam para carregar. Quando falha, a base não liga ou o robô não carrega.'],
+  [null, /alto.?falante|speaker|som/, 'O alto-falante é o que dá os avisos de voz e os sons do robô. Quando falha, o robô fica mudo ou com som chiado.'],
+  [null, /placa|pcb|mainboard|\bmb\b/, 'A placa é o controle do aparelho: ela recebe os sensores e comanda motores, carga e Wi-Fi. Quando falha, o robô pode não ligar, travar ou mostrar erros variados.']
+];
+function estDescFixa(p){
+  var txt=estoqueNorm([p.nome,p.obs].join(' '));
+  for(var i=0;i<EST_DESC_FIXAS.length;i++){
+    var r=EST_DESC_FIXAS[i];
+    if(r[0]&&!r[0].test(txt))continue;
+    if(r[1].test(txt))return r[2];
+  }
+  return '';
+}
 function estGerarDescricaoCliente(pecaId){
-  var p=estoquePeca(pecaId);
-  if(!p||!p.nome||typeof chamarWorkerIA!=='function')return Promise.resolve();
+  var p=estoquePeca(pecaId);if(!p||!p.nome)return Promise.resolve();
+  function gravar(t,deIA){
+    var p2=estoquePeca(pecaId);
+    if(t&&p2&&!p2.descCliente){p2.descCliente=t;p2.descAuto=true;p2.atualizado=new Date().toISOString();saveDB();}
+  }
+  var fixa=estDescFixa(p);
+  if(fixa){gravar(fixa);return Promise.resolve();}
+  if(typeof chamarWorkerIA!=='function')return Promise.resolve();
   var system='Você escreve para o CLIENTE FINAL de uma assistência técnica de robôs aspiradores (MoLeDo ElEtRoTeCh). '+
-    'Explique em português do Brasil, em 2 ou 3 frases curtas e simples, o que esta peça faz no aparelho e quando ela costuma precisar de troca. '+
+    'Explique em português do Brasil, em 2 frases curtas e simples, o que esta peça faz no aparelho e o que acontece quando ela falha. '+
+    'Fatos certos: turbina = motor de SUCÇÃO (não move rodas); motor de roda = faz andar; escova = varre; LiDAR = mapeia; sensor de queda = evita escada; bomba = água do pano/estação; placa = controle. '+
+    'Se não souber com certeza o que a peça faz, diga apenas que é uma peça de reposição do aparelho e que o técnico explica a função. '+
     'Não fale preço, não prometa resultado, não invente modelos, não use markdown. Responda só o texto.';
   var entrada='Peça: '+p.nome+(p.codigo?' · código '+p.codigo:'')+(p.obs?' · '+p.obs:'')+
     ((p.compat||[]).length?' · serve em: '+(p.compat||[]).map(estModeloLimpo).join(', '):'')+' · categoria: '+estoqueNomeCategoria(p.cat);
@@ -78,11 +113,18 @@ function estGerarDescricaoCliente(pecaId){
     return r.text().then(function(raw){
       if(!r.ok)throw new Error(raw.slice(0,120));
       var t=raw;try{var d=JSON.parse(raw);t=d.text||raw;}catch(x){}
-      t=String(t||'').replace(/[*#`_]/g,'').replace(/\s+/g,' ').trim().slice(0,700);
-      var p2=estoquePeca(pecaId);
-      if(t&&p2&&!p2.descCliente){p2.descCliente=t;p2.atualizado=new Date().toISOString();saveDB();}
+      gravar(String(t||'').replace(/[*#`_]/g,'').replace(/\s+/g,' ').trim().slice(0,700),true);
     });
   }).catch(function(e){console.log('descrição IA',e);});
+}
+
+// Uma vez (16/12/2026): apaga as explicações automáticas antigas (feitas pela IA antes do texto fixo),
+// para serem refeitas certas. Só no aparelho do Luiz; não toca no que foi escrito à mão.
+function estRefazerDescricoesV2(){
+  var e=estoqueDados();if(e.descV2||estSoLeitura())return;
+  e.descV2=true;
+  e.pecas.forEach(function(p){if(p.descCliente&&!p.descManual){delete p.descCliente;p.descAuto=false;}});
+  saveDB();
 }
 
 // ── Tela de quem leu o QR sem estar logado ──
@@ -190,6 +232,7 @@ function estVerFichaCliente(pecaId){
     if(feito)return;
     if(!estPodePublicar()||!window.DB||!window.DB.estoque){setTimeout(rodar,5000);return;}
     feito=true;
+    estRefazerDescricoesV2();
     var ids=(window.DB.estoque.pecas||[]).map(function(p){return p.id;});
     ids.reduce(function(prom,id){
       return prom.then(function(){return estPublicarPeca(id);}).then(function(){return new Promise(function(r){setTimeout(r,1500);});});

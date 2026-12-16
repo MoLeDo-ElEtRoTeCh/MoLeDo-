@@ -61,7 +61,8 @@ function salvarPeca(){
   p.linkFora=(document.getElementById('est-f-lfora').value||'').trim();
   p.local=(document.getElementById('est-f-local').value||'').trim();
   p.obs=(document.getElementById('est-f-obs').value||'').trim();
-  var dEl=document.getElementById('est-f-desc');if(dEl)p.descCliente=(dEl.value||'').trim();
+  var dEl=document.getElementById('est-f-desc');
+  if(dEl){var dNova=(dEl.value||'').trim();if(dNova!==(p.descCliente||'')){p.descCliente=dNova;p.descManual=!!dNova;p.descAuto=false;}}
   p.atualizado=agora;
   // Quantidade: grava a diferença como movimento (cadastro inicial ou ajuste).
   var qNova=estNumCampo('est-f-qtd');
