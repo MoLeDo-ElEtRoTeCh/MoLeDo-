@@ -28,7 +28,7 @@ function abrirCadastroPeca(id){
     '</div>'+
     '<div class="form-group"><label class="form-label">Local / gaveta</label><input id="est-f-local" class="form-input" placeholder="Ex.: Gaveta 3, Caixa azul" value="'+v(p&&p.local)+'"></div>'+
     '<div class="form-group"><label class="form-label">Observação</label><textarea id="est-f-obs" class="form-input" placeholder="Opcional">'+v(p&&p.obs)+'</textarea></div>'+
-    '<div class="form-group"><label class="form-label">👤 Explicação para o cliente (QR da peça)</label><textarea id="est-f-desc" class="form-input" placeholder="Deixe vazio: a IA escreve sozinha">'+v(p&&p.descCliente)+'</textarea></div>'+
+    '<div class="form-group"><label class="form-label" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">👤 Explicação para o cliente (QR da peça)<button type="button" class="btn btn-close" style="padding:4px 10px;font-size:12px;" onclick="estRefazerDescCampo()">🔄 Refazer</button></label><textarea id="est-f-desc" class="form-input" placeholder="Deixe vazio: a IA escreve sozinha">'+v(p&&p.descCliente)+'</textarea></div>'+
     '<div class="modal-actions">'+
       (p?'<button class="btn btn-del" onclick="apagarPeca(\''+p.id+'\')">🗑️ Apagar</button>':'')+
       '<button class="btn btn-close" onclick="closeModal()">Cancelar</button>'+
@@ -62,7 +62,9 @@ function salvarPeca(){
   p.local=(document.getElementById('est-f-local').value||'').trim();
   p.obs=(document.getElementById('est-f-obs').value||'').trim();
   var dEl=document.getElementById('est-f-desc');
-  if(dEl){var dNova=(dEl.value||'').trim();if(dNova!==(p.descCliente||'')){p.descCliente=dNova;p.descManual=!!dNova;p.descAuto=false;}}
+  if(dEl){var dNova=(dEl.value||'').trim();if(dNova!==(p.descCliente||'')){
+    var auto=dNova&&dNova===dEl.getAttribute('data-auto'); // veio do 🔄 Refazer sem mexer
+    p.descCliente=dNova;p.descManual=!!dNova&&!auto;p.descAuto=!!auto;}}
   p.atualizado=agora;
   // Quantidade: grava a diferença como movimento (cadastro inicial ou ajuste).
   var qNova=estNumCampo('est-f-qtd');

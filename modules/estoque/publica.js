@@ -95,13 +95,16 @@ function estDescFixa(p){
 }
 function estGerarDescricaoCliente(pecaId){
   var p=estoquePeca(pecaId);if(!p||!p.nome)return Promise.resolve();
-  function gravar(t,deIA){
+  return estDescTexto(p).then(function(t){
     var p2=estoquePeca(pecaId);
     if(t&&p2&&!p2.descCliente){p2.descCliente=t;p2.descAuto=true;p2.atualizado=new Date().toISOString();saveDB();}
-  }
+  });
+}
+// Monta o texto para a peça (ou para os dados do formulário). Devolve '' se não conseguir.
+function estDescTexto(p){
   var fixa=estDescFixa(p);
-  if(fixa){gravar(fixa);return Promise.resolve();}
-  if(typeof chamarWorkerIA!=='function')return Promise.resolve();
+  if(fixa)return Promise.resolve(fixa);
+  if(typeof chamarWorkerIA!=='function')return Promise.resolve('');
   var system='Você escreve para o CLIENTE FINAL de uma assistência técnica de robôs aspiradores (MoLeDo ElEtRoTeCh). '+
     'Explique em português do Brasil, em 2 frases curtas e simples, o que esta peça faz no aparelho e o que acontece quando ela falha. '+
     'Fatos certos: turbina = motor de SUCÇÃO (não move rodas); motor de roda = faz andar; escova = varre; LiDAR = mapeia; sensor de queda = evita escada; bomba = água do pano/estação; placa = controle. '+
@@ -113,9 +116,24 @@ function estGerarDescricaoCliente(pecaId){
     return r.text().then(function(raw){
       if(!r.ok)throw new Error(raw.slice(0,120));
       var t=raw;try{var d=JSON.parse(raw);t=d.text||raw;}catch(x){}
-      gravar(String(t||'').replace(/[*#`_]/g,'').replace(/\s+/g,' ').trim().slice(0,700),true);
+      return String(t||'').replace(/[*#`_]/g,'').replace(/\s+/g,' ').trim().slice(0,700);
     });
-  }).catch(function(e){console.log('descrição IA',e);});
+  }).catch(function(e){console.log('descrição IA',e);return '';});
+}
+// Botão 🔄 do cadastro: refaz a explicação com o que está escrito agora no formulário (não salva sozinho).
+function estRefazerDescCampo(){
+  var campo=document.getElementById('est-f-desc');if(!campo)return;
+  function val(id){var el=document.getElementById(id);return el?(el.value||'').trim():'';}
+  var nome=val('est-f-nome');if(!nome){showToast('⚠️ Escreva o nome da peça primeiro.');return;}
+  var dados={nome:nome,codigo:val('est-f-codigo'),obs:val('est-f-obs'),cat:val('est-f-cat'),
+    compat:(typeof _estTags!=='undefined'&&_estTags['est-f-compat'])?_estTags['est-f-compat'].slice():[]};
+  campo.value='⏳ Refazendo...';
+  estDescTexto(dados).then(function(t){
+    var c=document.getElementById('est-f-desc');if(!c)return;
+    if(!t){c.value='';showToast('⚠️ Não consegui refazer agora. Escreva à mão ou tente de novo.');return;}
+    c.value=t;c.setAttribute('data-auto',t);
+    showToast('🔄 Explicação refeita. Confira e toque em Salvar.');
+  });
 }
 
 // Uma vez (16/12/2026): apaga as explicações automáticas antigas (feitas pela IA antes do texto fixo),
