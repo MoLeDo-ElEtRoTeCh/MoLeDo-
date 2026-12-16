@@ -32,7 +32,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <body>
 <script src="shared/auth/acesso.js"></script>
 <div id="app-header">
-  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.14</div>
+  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.15</div>
   <img src="https://moledo-eletrotech.github.io/MoLeDo-/logo.png" style="max-height:115px;width:auto;display:block;margin:0 auto;" alt="MoLeDo ElEtRoTeCh">
 </div>
 <div id="alert-banner"><div id="alert-pulse"></div><div id="alert-ticker-wrap"><div id="alert-ticker"><span id="alert-text"></span></div></div></div>
@@ -225,6 +225,9 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <script src="modules/estoque/categorias.js"></script>
 <script src="modules/estoque/voz.js"></script>
 <script src="modules/estoque/ditado.js"></script>
+<script src="modules/estoque/codigos-base.js"></script>
+<script src="modules/estoque/codigos.js"></script>
+<script src="modules/estoque/publica.js"></script>
 <script src="modules/estoque/etiqueta-zebra.js"></script>
 <script src="modules/ana/finalizados.js"></script>
 <script src="modules/financeiro/valores.js"></script>
@@ -341,6 +344,8 @@ window._getPrintAuthContext=async function(forceRefresh){
 
 const DOC_ID='dados';
 const COL='moledo';
+// v3.15: o estoque de peças tem gaveta própria na nuvem (moledo/estoque), para não encher a gaveta principal.
+const DOC_EST='estoque';
 
 // Login overlay
 function mostrarLogin(){window._mostrarLoginSeguro();}
@@ -366,6 +371,7 @@ if(window._loginPendente){window._loginPendente=false;setTimeout(window._fazerLo
 // Antes de gravar, o app confere se a nuvem mudou (outro aparelho salvou). Se mudou,
 // junta as duas versões (shared/data/mesclagem.js) em vez de apagar o que o outro fez.
 let textoNuvem=null;
+let textoNuvemEst=null; // v3.15: o estoque como estava na gaveta própria da última vez
 let salvandoNuvem=null;
 let salvarNuvemDeNovo=false;
 let nuvemPendente=false;
@@ -381,27 +387,62 @@ function aplicarDadosJuntados(enviado,juntado){
   if(rep.length)showToast('⚠️ Confira: robôs com o mesmo número #'+rep.join(', #'),9000);
 }
 
+// v3.15: separa o estoque do resto dos dados (cada um vai para a sua gaveta).
+function separarEstoque(obj){
+  var p=Object.assign({},obj||{});
+  var e=Object.prototype.hasOwnProperty.call(p,'estoque')?p.estoque:null;
+  delete p.estoque;
+  return {p:p,e:e||null};
+}
+// Junta o estoque: base = como estava na gaveta, local = este aparelho, remotoTexto = gaveta agora.
+function juntarEstoque(local,remotoTexto){
+  if(remotoTexto==null||remotoTexto===textoNuvemEst)return local||(remotoTexto!=null?JSON.parse(remotoTexto):null);
+  var remoto=JSON.parse(remotoTexto);
+  if(!local)return remoto;
+  return mesclarDados(textoNuvemEst?JSON.parse(textoNuvemEst):undefined,local,remoto);
+}
+
 async function gravarNaNuvem(){
   showSyncToast('Salvando na nuvem','sincronizando dados...');
   try{
-    var ref=doc(db,COL,DOC_ID);
+    var ref=doc(db,COL,DOC_ID),refE=doc(db,COL,DOC_EST);
     var enviado=JSON.parse(JSON.stringify(window.DB));
+    var partes=separarEstoque(enviado);
     var res=await runTransaction(db,async function(tx){
       var snap=await tx.get(ref);
-      var final=enviado,juntou=false;
+      var snapE=await tx.get(refE);
+      var finalP=partes.p,juntou=false,estDoPrincipal=null;
       if(snap.exists()){
         var remotoTexto=snap.data().dados;
         if(remotoTexto!==textoNuvem){
-          var base=textoNuvem?JSON.parse(textoNuvem):undefined;
-          final=mesclarDados(base,enviado,JSON.parse(remotoTexto));
+          var rem=separarEstoque(JSON.parse(remotoTexto));
+          estDoPrincipal=rem.e; // aparelho com versão antiga ainda grava o estoque junto
+          var base=textoNuvem?separarEstoque(JSON.parse(textoNuvem)).p:undefined;
+          finalP=mesclarDados(base,partes.p,rem.p);
           juntou=true;
         }
       }
-      var texto=JSON.stringify(final);
+      var remE=snapE.exists()?snapE.data().dados:null;
+      var finalE=juntarEstoque(partes.e,remE);
+      if(remE!==null&&remE!==textoNuvemEst)juntou=true;
+      if(!finalE&&estDoPrincipal){finalE=estDoPrincipal;juntou=true;}
+      // Segurança da mudança de gaveta: guarda UMA cópia congelada do estoque antigo na gaveta principal
+      // (estoqueCopiaV315). Só grava se ainda não existe, então rodar de novo não duplica nada.
+      // Apagar essa cópia numa versão futura, depois que o Luiz confirmar que está tudo certo.
+      if(!finalP.estoqueCopiaV315){
+        var antigo=estDoPrincipal||(textoNuvem?separarEstoque(JSON.parse(textoNuvem)).e:null)||(snap.exists()?separarEstoque(JSON.parse(snap.data().dados)).e:null);
+        if(antigo){finalP=Object.assign({},finalP,{estoqueCopiaV315:{em:new Date().toISOString(),estoque:antigo}});juntou=true;}
+      }
+      var texto=JSON.stringify(finalP);
       tx.set(ref,{dados:texto,updated:Date.now()});
-      return {texto:texto,final:final,juntou:juntou};
+      var textoE=finalE?JSON.stringify(finalE):remE;
+      if(textoE!=null&&textoE!==remE)tx.set(refE,{dados:textoE,updated:Date.now()});
+      var final=Object.assign({},finalP);if(finalE)final.estoque=finalE;
+      return {texto:texto,textoE:textoE,final:final,juntou:juntou};
     });
     textoNuvem=res.texto;
+    textoNuvemEst=res.textoE;
+    if(res.final.estoqueCopiaV315&&!window.DB.estoqueCopiaV315)window.DB.estoqueCopiaV315=res.final.estoqueCopiaV315;
     nuvemPendente=false;
     if(res.juntou){
       aplicarDadosJuntados(enviado,res.final);
@@ -436,18 +477,26 @@ async function atualizarDaNuvem(){
   var aberto=document.getElementById('modal-overlay');
   if(aberto&&aberto.classList.contains('open'))return; // não mexe enquanto um formulário está aberto
   try{
-    var snap=await getDoc(doc(db,COL,DOC_ID));
+    var snaps=await Promise.all([getDoc(doc(db,COL,DOC_ID)),getDoc(doc(db,COL,DOC_EST))]);
+    var snap=snaps[0],snapE=snaps[1];
     if(!snap.exists()||!window._fbReady||salvandoNuvem)return;
     var remotoTexto=snap.data().dados;
-    if(remotoTexto===textoNuvem)return;
-    var base=textoNuvem?JSON.parse(textoNuvem):undefined;
+    var remotoTextoE=snapE.exists()?snapE.data().dados:null;
+    if(remotoTexto===textoNuvem&&(remotoTextoE===null||remotoTextoE===textoNuvemEst))return;
     var atual=JSON.parse(JSON.stringify(window.DB));
-    var remoto=JSON.parse(remotoTexto);
-    var juntado=mesclarDados(base,atual,remoto);
+    var loc=separarEstoque(atual);
+    var rem=separarEstoque(JSON.parse(remotoTexto));
+    var base=textoNuvem?separarEstoque(JSON.parse(textoNuvem)).p:undefined;
+    var juntado=mesclarDados(base,loc.p,rem.p);
+    var estJ=juntarEstoque(loc.e,remotoTextoE);
+    if(!estJ&&rem.e)estJ=rem.e;
+    if(estJ)juntado.estoque=estJ;
     textoNuvem=remotoTexto;
+    if(remotoTextoE!==null)textoNuvemEst=remotoTextoE;
     aplicarDadosJuntados(atual,juntado);
     showToast('🔄 Dados atualizados com o outro aparelho');
-    if(JSON.stringify(window.DB)!==remotoTexto)syncToFirebase();
+    var agora=separarEstoque(JSON.parse(JSON.stringify(window.DB)));
+    if(JSON.stringify(agora.p)!==JSON.stringify(rem.p)||rem.e||(agora.e&&JSON.stringify(agora.e)!==remotoTextoE))syncToFirebase();
   }catch(e){console.log('refresh error',e);}
 }
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')atualizarDaNuvem();});
@@ -460,16 +509,22 @@ function executarMigracoesNuvem(){
   if(Object.prototype.hasOwnProperty.call(window.DB,'anthropicKey')){delete window.DB.anthropicKey;saveDB();}
   // Fichas públicas antigas: remove o telefone do cliente
   if(!window.DB.migracaoFichasSemTelefone&&typeof limparTelefoneFichasPublicas==='function')limparTelefoneFichasPublicas();
+  // v3.15: estoque ainda dentro da gaveta principal → muda para a gaveta própria
+  if(window.DB.estoque&&textoNuvem&&separarEstoque(JSON.parse(textoNuvem)).e)syncToFirebase();
 }
 window.syncToFirebase=syncToFirebase;
 
 async function loadFromFirebase(){
   showSyncToast('Carregando da nuvem','buscando seus dados...');
   try{
-    var snap=await getDoc(doc(db,COL,DOC_ID));
+    var snaps=await Promise.all([getDoc(doc(db,COL,DOC_ID)),getDoc(doc(db,COL,DOC_EST))]);
+    var snap=snaps[0],snapE=snaps[1];
     if(snap.exists()){
       textoNuvem=snap.data().dados;
       var dados=JSON.parse(textoNuvem);
+      // v3.15: estoque vem da gaveta própria (se ainda não existe, usa o que estava junto)
+      if(snapE.exists()){textoNuvemEst=snapE.data().dados;dados.estoque=JSON.parse(textoNuvemEst);}
+      else textoNuvemEst=null;
       window.DB=dados;
       if(!window.DB.clientes)window.DB.clientes=[];
       if(!window.DB.robos)window.DB.robos=[];
@@ -793,7 +848,7 @@ onAuthStateChanged(auth,async function(user){
     liberarAcessoValidado();
   } else {
     // Não logado
-    ++acessoSeq;clearTimeout(acessoExpiracao);interfacePreparada=false;nuvemCarregada=false;textoNuvem=null;nuvemPendente=false;
+    ++acessoSeq;clearTimeout(acessoExpiracao);interfacePreparada=false;nuvemCarregada=false;textoNuvem=null;textoNuvemEst=null;nuvemPendente=false;
     window._bloquearAcesso('Faça login para acessar.');
     window._fbReady=false;
     if(window.zebraPararPolling)window.zebraPararPolling();
@@ -803,6 +858,8 @@ onAuthStateChanged(auth,async function(user){
     // Se veio de QR → mostra escolha Cliente/Técnico
     if(window._qrRoboId){
       mostrarEscolhaQR(window._qrRoboId);
+    } else if(window._qrPecaId&&window.estMostrarEscolhaQRPeca){
+      window.estMostrarEscolhaQRPeca(window._qrPecaId); // v3.15: QR da peça: Cliente ou Técnico
     } else {
       mostrarLogin();
     }

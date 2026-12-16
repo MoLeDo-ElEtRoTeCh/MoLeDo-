@@ -73,3 +73,15 @@
 .est-rodada-item label{flex:1;cursor:pointer;}
 .est-rodada-qtd{display:flex;align-items:center;gap:6px;}
 .est-rodada-qtd .btn{min-width:36px;padding:4px 8px;justify-content:center;}
+.est-cod-linha{display:flex;gap:6px;align-items:stretch;}
+.est-cod-linha .form-input{flex:1;min-width:0;}
+.est-cod-linha .btn{padding:6px 12px;font-size:18px;justify-content:center;}
+.est-chip.duvida{background:rgba(255,214,0,.1);border-color:rgba(255,214,0,.5);color:var(--yellow);cursor:pointer;}
+.est-ficha-acoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+.est-ficha-acoes .btn{flex:1;min-width:110px;justify-content:center;font-size:13px;}
+.est-mercados{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.est-mercado{font-size:12px;font-weight:700;color:var(--cyan);border:1px solid rgba(0,229,255,.35);border-radius:12px;padding:4px 9px;text-decoration:none;}
+.est-pesquisa{margin-top:10px;background:var(--bg3);border-radius:8px;padding:8px 10px;}
+.est-pesquisa-preco{font-size:14px;color:var(--green);margin:2px 0 4px;}
+.est-conf-tag.saida{background:rgba(255,109,0,.15);color:var(--orange);}
+.est-conf-tag.erro{background:rgba(255,23,68,.15);color:var(--red);}

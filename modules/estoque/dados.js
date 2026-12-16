@@ -1,5 +1,5 @@
 // ── ESTOQUE DE PEÇAS: dados ──
-// Tudo fica em DB.estoque (mesmo documento da nuvem: mesmas regras só do dono e mesmo backup).
+// Tudo fica em DB.estoque. Na nuvem, desde a v3.15, o estoque tem gaveta própria (moledo/estoque), com as mesmas regras e o mesmo backup.
 // DB.estoque = { categorias:[{id,nome}], pecas:[{id,...}], movs:[{id,pecaId,q,tipo,data,...}] }
 // A quantidade da peça NÃO é um campo: é a soma dos movimentos (entrada +, saída −).
 // Assim, dois aparelhos mexendo ao mesmo tempo juntam certo (cada movimento tem id).
@@ -77,4 +77,33 @@ function estForaHTML(p){
   if(p.preco!==''&&p.preco!=null)h+=' · vendemos <b>'+estoqueFmtValor(p.preco)+'</b>';
   if(link)h+=' · <a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();">ver anúncio</a>';
   return h;
+}
+
+// ── v3.15: peças com lado (par L/R) ──
+// "Roda esquerda (L)" e "Roda direita (R)" são peças separadas; o par é achado pelo nome sem o lado
+// e pelos mesmos equipamentos.
+function estLadoDoNome(nome){
+  var n=estoqueNorm(nome);
+  if(/\(l\)|\besquerd/.test(n))return 'L';
+  if(/\(r\)|\bdireit/.test(n))return 'R';
+  return '';
+}
+function estNomeSemLado(nome){
+  return estoqueNorm(nome).replace(/\((l|r)\)/g,'').replace(/\b(esquerd[oa]s?|direit[oa]s?|lado)\b/g,'').replace(/\s+/g,' ').trim();
+}
+function estLadoPeca(p){
+  var lado=estLadoDoNome(p&&p.nome);if(!lado)return null;
+  var base=estNomeSemLado(p.nome),outro=lado==='L'?'R':'L';
+  var compat=(p.compat||[]).map(function(m){return estoqueNorm(String(m).replace(/\?\s*$/,''));});
+  var par=estoqueDados().pecas.find(function(x){
+    if(x.id===p.id||estLadoDoNome(x.nome)!==outro||estNomeSemLado(x.nome)!==base)return false;
+    var xc=(x.compat||[]).map(function(m){return estoqueNorm(String(m).replace(/\?\s*$/,''));});
+    if(!compat.length&&!xc.length)return true;
+    return compat.some(function(c){return xc.indexOf(c)!==-1;});
+  })||null;
+  return {lado:lado,par:par};
+}
+function estAvisoOutroLado(p){
+  var l=estLadoPeca(p);if(!l)return '';
+  return l.par?' · do outro lado ('+l.par.nome+') tem '+estoqueQtd(l.par.id):' · lado '+l.lado+' (o outro lado não está cadastrado)';
 }

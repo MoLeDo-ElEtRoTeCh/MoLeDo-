@@ -31,7 +31,10 @@ function processarDitadoEstoque(){
   var modelos=estoqueSugestoesModelos().slice(0,200);
   var system='Você organiza o estoque de peças de uma assistência técnica de robôs aspiradores e outros eletrônicos. '+
     'Do texto falado, extraia cada peça. Retorne APENAS JSON válido, sem markdown, neste formato: '+
-    '{"pecas":[{"nome":"","categoria":"","codigo":"","compativeis":[],"quantidade":1,"local":"","especificacao":""}]}. '+
+    '{"pecas":[{"acao":"entrada","nome":"","categoria":"","codigo":"","compativeis":[],"quantidade":1,"local":"","especificacao":""}]}. '+
+    'acao = "entrada" quando a peça chegou/entrou/tem; "saida" quando foi usada/tirada/substituída/saiu do estoque (ex.: "saiu a R do S40C", "usei uma turbina do X20"). '+
+    'PAR: peça falada como "par" (ex.: "par de rodas do S40C") vira DOIS itens: "Roda esquerda (L)" e "Roda direita (R)", cada um com quantidade = número de pares. '+
+    'Lado falado como "R", "direita", "L" ou "esquerda" vai no nome assim: "Roda direita (R)", "Roda esquerda (L)". '+
     'Regras: nome = nome curto da peça com inicial maiúscula, sem o modelo do equipamento (ex.: "Turbina", "Roda esquerda", "Escova lateral"). '+
     'categoria = o id de uma das categorias da lista (escolha a mais adequada; na dúvida use "cat-out"). '+
     'codigo = código/modelo da própria peça quando for falado (ex.: "modelo D180" -> "D180"); junte letras e números sem espaço e em maiúsculas (ex.: "BL 241 316 13" -> "BL24131613"); voltagem NÃO é código; se não falou, "". '+
@@ -67,7 +70,8 @@ function estDitadoLimpar(x){
     compat:compat,
     qtd:Math.max(1,Math.round(Number(x.quantidade)||1)),
     local:String(x.local||'').trim(),
-    espec:String(x.especificacao||'').trim()
+    espec:String(x.especificacao||'').trim(),
+    saida:String(x.acao||'').toLowerCase().indexOf('said')===0
   };
   // código: tira espaços de "BL 24131613" e deixa maiúsculo
   if(/\d/.test(item.codigo)&&/^[A-Za-z0-9 .\-\/]+$/.test(item.codigo))item.codigo=item.codigo.replace(/\s+/g,'').toUpperCase();
@@ -97,10 +101,18 @@ function estAcharPecaIgual(item){
 function salvarDitadoEstoque(){
   var e=estoqueDados(),agora=new Date().toISOString();
   var desfazer={novas:[],movs:[],antes:{}},resumo=[];
+  var novasParaPesquisar=[];
   _estDitadoItens.forEach(function(it){
     // confere na hora: a mesma peça pode ter aparecido duas vezes na mesma fala
     var p=it.existenteId?estoquePeca(it.existenteId):estAcharPecaIgual(it);
     var m;
+    if(it.saida){ // v3.15: baixa falada ("saiu a R do S40C")
+      if(!p){resumo.push({erro:'Não achei no estoque: '+it.nome+(it.compat.length?' · '+it.compat.join(', '):'')});return;}
+      m=estoqueMovimentar(p.id,-it.qtd,'saida',{origem:'fala'});
+      if(m)desfazer.movs.push(m.id);
+      resumo.push({p:p,qtd:it.qtd,saida:true});
+      return;
+    }
     if(p){
       if(!desfazer.antes[p.id]&&desfazer.novas.indexOf(p.id)===-1)desfazer.antes[p.id]={compat:(p.compat||[]).slice(),codigo:p.codigo,local:p.local,obs:p.obs,atualizado:p.atualizado};
       // junta os modelos novos e o código, sem apagar o que já tinha
@@ -109,13 +121,17 @@ function salvarDitadoEstoque(){
       if(!p.codigo&&it.codigo)p.codigo=it.codigo;
       if(!p.local&&it.local)p.local=it.local;
       if(it.espec&&estoqueNorm(p.obs||'').indexOf(estoqueNorm(it.espec))===-1)p.obs=(p.obs?p.obs+' · ':'')+it.espec;
+      estBancoCompletar(p);estBancoAprender(p);
       p.atualizado=agora;
       m=estoqueMovimentar(p.id,it.qtd,'entrada',{origem:'fala'});
-      var ja=resumo.find(function(r){return r.p===p;});
+      var ja=resumo.find(function(r){return r.p===p&&!r.saida;});
       if(ja)ja.qtd+=it.qtd;else resumo.push({p:p,qtd:it.qtd,nova:false});
     }else{
       p={id:genId(),criado:agora,atualizado:agora,nome:it.nome,cat:it.cat,codigo:it.codigo,compat:it.compat.slice(),minimo:'',custo:'',preco:'',local:it.local,obs:it.espec||''};
       e.pecas.push(p);desfazer.novas.push(p.id);
+      // v3.15: código conhecido no banco completa "serve em"; código novo vai para a pesquisa na internet
+      var conhecido=estBancoCompletar(p);estBancoAprender(p);
+      if(p.codigo&&(!conhecido||!(estBancoAchar(p.codigo)||{}).resumo))novasParaPesquisar.push(p.id);
       m=estoqueMovimentar(p.id,it.qtd,'inicial',{origem:'fala'});
       resumo.push({p:p,qtd:it.qtd,nova:true});
     }
@@ -123,16 +139,24 @@ function salvarDitadoEstoque(){
   });
   _estDitadoItens=[];
   if(!resumo.length){showToast('⚠️ Nenhuma peça para salvar.');return;}
-  desfazer.rodada=resumo.map(function(r){return {pecaId:r.p.id,qtd:r.qtd};});
+  desfazer.rodada=resumo.filter(function(r){return r.p&&!r.saida;}).map(function(r){return {pecaId:r.p.id,qtd:r.qtd};});
   desfazer.rodada.forEach(function(x){estRodadaSomar(x.pecaId,x.qtd);});
   _estDitadoUltimo=desfazer;
   saveDB();renderEstoque();
   mostrarResumoDitado(resumo);
+  // pesquisa na internet as peças de código novo, uma de cada vez, sem travar a tela
+  novasParaPesquisar.reduce(function(prom,id){return prom.then(function(){return estPesquisarPeca(id,true);});},Promise.resolve())
+  .then(function(){resumo.forEach(function(r){if(r.p&&!r.saida)estAgendarPublicacao(r.p.id);});});
 }
 
 function mostrarResumoDitado(resumo){
   var linhas=resumo.map(function(r){
+    if(r.erro)return '<div class="est-conf"><div class="est-conf-topo"><span class="est-conf-tag erro">⚠️</span> '+esc(r.erro)+'</div></div>';
     var p=r.p;
+    if(r.saida)return '<div class="est-conf">'+
+      '<div class="est-conf-topo"><span class="est-conf-tag saida">➖ Saiu</span> <b>'+esc(p.nome)+'</b>'+((p.compat||[]).length?' · '+esc(p.compat.join(', ')):'')+'</div>'+
+      '<div class="est-dica">−'+r.qtd+' → agora tem <b>'+estoqueQtd(p.id)+'</b>'+esc(estAvisoOutroLado(p))+'</div>'+
+    '</div>';
     return '<div class="est-conf">'+
       '<div class="est-conf-topo"><span class="est-conf-tag '+(r.nova?'nova':'soma')+'">'+(r.nova?'🆕 Nova':'➕ Somou')+'</span> '+
       '<b>'+esc(p.nome)+'</b>'+((p.compat||[]).length?' · '+esc(p.compat.join(', ')):'')+(p.codigo?' · 🏷️ '+esc(p.codigo):'')+'</div>'+

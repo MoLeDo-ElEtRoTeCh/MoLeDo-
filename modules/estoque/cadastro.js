@@ -12,7 +12,7 @@ function abrirCadastroPeca(id){
   openModal('<div class="modal-title">'+(p?'✏️ Editar peça':'➕ Nova peça')+'</div>'+
     '<div class="form-group"><label class="form-label">Nome da peça *</label><input id="est-f-nome" class="form-input" placeholder="Ex.: Turbina, Roda esquerda, Bateria 14.4V" value="'+v(p&&p.nome)+'"></div>'+
     '<div class="form-group"><label class="form-label">Categoria</label><select id="est-f-cat" class="form-input">'+opcoes+'</select></div>'+
-    '<div class="form-group"><label class="form-label">Código / modelo da peça</label><input id="est-f-codigo" class="form-input" placeholder="Ex.: D180, CC102 (o que vem escrito na peça)" value="'+v(p&&p.codigo)+'"></div>'+
+    '<div class="form-group"><label class="form-label">Código / modelo da peça</label><div class="est-cod-linha"><input id="est-f-codigo" class="form-input" placeholder="Ex.: D180, CC102 (o que vem escrito na peça)" value="'+v(p&&p.codigo)+'" onchange="estCadastroAposCodigo()"><button type="button" class="btn btn-close" onclick="estLerCodigoImpresso()" title="Ler o código pela câmera">📷</button></div></div>'+
     '<div class="form-group"><label class="form-label">Serve nos equipamentos</label>'+
       estTagsHTML('est-f-compat',p?p.compat:[],'Digite o modelo e aperte Enter',estoqueSugestoesModelos)+
       '<div class="est-dica">Toque no × para tirar um modelo que não serve.</div></div>'+
@@ -28,6 +28,7 @@ function abrirCadastroPeca(id){
     '</div>'+
     '<div class="form-group"><label class="form-label">Local / gaveta</label><input id="est-f-local" class="form-input" placeholder="Ex.: Gaveta 3, Caixa azul" value="'+v(p&&p.local)+'"></div>'+
     '<div class="form-group"><label class="form-label">Observação</label><textarea id="est-f-obs" class="form-input" placeholder="Opcional">'+v(p&&p.obs)+'</textarea></div>'+
+    '<div class="form-group"><label class="form-label">👤 Explicação para o cliente (QR da peça)</label><textarea id="est-f-desc" class="form-input" placeholder="Deixe vazio: a IA escreve sozinha">'+v(p&&p.descCliente)+'</textarea></div>'+
     '<div class="modal-actions">'+
       (p?'<button class="btn btn-del" onclick="apagarPeca(\''+p.id+'\')">🗑️ Apagar</button>':'')+
       '<button class="btn btn-close" onclick="closeModal()">Cancelar</button>'+
@@ -60,6 +61,7 @@ function salvarPeca(){
   p.linkFora=(document.getElementById('est-f-lfora').value||'').trim();
   p.local=(document.getElementById('est-f-local').value||'').trim();
   p.obs=(document.getElementById('est-f-obs').value||'').trim();
+  var dEl=document.getElementById('est-f-desc');if(dEl)p.descCliente=(dEl.value||'').trim();
   p.atualizado=agora;
   // Quantidade: grava a diferença como movimento (cadastro inicial ou ajuste).
   var qNova=estNumCampo('est-f-qtd');
@@ -68,8 +70,13 @@ function salvarPeca(){
     var dif=qNova-estoqueQtd(p.id);
     if(dif)estoqueMovimentar(p.id,dif,novo?'inicial':'ajuste');
   }
+  // v3.15: banco de códigos completa e aprende; código novo vai para a pesquisa na internet
+  var conhecido=estBancoCompletar(p);estBancoAprender(p);
+  var pesquisar=!!(p.codigo&&!p.pesquisa&&(!conhecido||!(estBancoAchar(p.codigo)||{}).resumo));
   saveDB();closeModal();renderEstoque();
   showToast(novo?'📦 Peça cadastrada!':'💾 Peça atualizada!');
+  if(pesquisar)estPesquisarPeca(p.id,true).then(function(){estAgendarPublicacao(p.id);});
+  else estAgendarPublicacao(p.id);
 }
 
 function apagarPeca(id){
@@ -78,6 +85,7 @@ function apagarPeca(id){
   if(!confirm('Apagar a peça "'+p.nome+'" e o histórico dela?'))return;
   var e=estoqueDados();
   e.pecas=e.pecas.filter(function(x){return x.id!==id;});
+  estDespublicarPeca(id);
   e.movs=e.movs.filter(function(m){return m.pecaId!==id;});
   saveDB();closeModal();renderEstoque();showToast('🗑️ Peça apagada.');
 }

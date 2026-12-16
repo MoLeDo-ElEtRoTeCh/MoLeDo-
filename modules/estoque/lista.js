@@ -7,7 +7,8 @@ function renderEstoque(){
   var e=estoqueDados();
   var cats=e.categorias;
   var topo='<div class="est-topo">'+
-      '<input id="est-busca" class="form-input" type="search" placeholder="🔍 Buscar: peça, código, modelo, gaveta" value="'+esc(_estBusca)+'" oninput="estBuscar(this.value)" autocomplete="off">'+
+      '<div class="est-cod-linha"><input id="est-busca" class="form-input" type="search" placeholder="🔍 Buscar: peça, código, modelo, gaveta" value="'+esc(_estBusca)+'" oninput="estBuscar(this.value)" autocomplete="off">'+
+      '<button class="btn btn-close" onclick="estBuscarPorQR()" title="Ler o QR da peça">📷</button></div>'+
     '</div>'+
     (estSoLeitura()?'':'<button class="btn est-voz-rapido" onclick="abrirDitadoEstoque(true)">🎙️ Falar peça<span>toque, fale e pronto: cadastra sozinho</span></button>'+
     estRodadaBarraHTML()+
@@ -33,7 +34,7 @@ function estFiltrarCat(id){_estCatFiltro=id;renderEstoque();}
 
 function estPecaCombina(p,q){
   if(!q)return true;
-  var alvo=[p.nome,p.codigo,p.local,p.obs,estoqueNomeCategoria(p.cat)].concat(p.compat||[]).concat(p.codigos||[]).map(estoqueNorm).join(' | ');
+  var alvo=[p.nome,p.codigo,p.local,p.obs,estoqueNomeCategoria(p.cat)].concat(p.compat||[]).concat(p.codigos||[]).concat(p.qrs||[]).map(estoqueNorm).join(' | ');
   return q.split(' ').every(function(parte){return alvo.indexOf(parte)!==-1;});
 }
 
