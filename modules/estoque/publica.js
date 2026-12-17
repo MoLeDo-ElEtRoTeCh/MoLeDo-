@@ -36,9 +36,10 @@ function estAgendarPublicacao(pecaId){
   clearTimeout(_estPubTimers[pecaId]);
   _estPubTimers[pecaId]=setTimeout(function(){delete _estPubTimers[pecaId];estPublicarPeca(pecaId);},1500);
 }
-function estPublicarPeca(pecaId){
+// v3.18: semSalvar = não grava na nuvem a cada peça (a rotina de abrir o app grava uma vez só no fim).
+function estPublicarPeca(pecaId,semSalvar){
   var p=estoquePeca(pecaId);if(!p||!estPodePublicar())return Promise.resolve(false);
-  var antes=p.descCliente?Promise.resolve():estGerarDescricaoCliente(p.id);
+  var antes=p.descCliente?Promise.resolve(false):estGerarDescricaoCliente(p.id,semSalvar);
   return antes.then(function(){
     var p2=estoquePeca(pecaId);if(!p2)return false;
     var dados=estDadosPublicos(p2);
@@ -93,13 +94,19 @@ function estDescFixa(p){
   }
   return '';
 }
-function estGerarDescricaoCliente(pecaId){
-  var p=estoquePeca(pecaId);if(!p||!p.nome)return Promise.resolve();
+function estGerarDescricaoCliente(pecaId,semSalvar){
+  var p=estoquePeca(pecaId);if(!p||!p.nome)return Promise.resolve(false);
   return estDescTexto(p).then(function(t){
     var p2=estoquePeca(pecaId);
-    if(t&&p2&&!p2.descCliente){p2.descCliente=t;p2.descAuto=true;p2.atualizado=new Date().toISOString();saveDB();}
+    if(t&&p2&&!p2.descCliente){
+      p2.descCliente=t;p2.descAuto=true;p2.atualizado=new Date().toISOString();
+      if(semSalvar)_estDescMudou=true;else saveDB();
+      return true;
+    }
+    return false;
   });
 }
+var _estDescMudou=false;
 // Monta o texto para a peça (ou para os dados do formulário). Devolve '' se não conseguir.
 function estDescTexto(p){
   var fixa=estDescFixa(p);
@@ -248,13 +255,19 @@ function estVerFichaCliente(pecaId){
   var feito=false;
   function rodar(){
     if(feito)return;
+    // v3.18: o painel da loja (A20s) não faz esta rotina: só o celular do Luiz, para não ficarem os dois gravando.
+    try{if(localStorage.getItem('moledo_painel')==='1'){feito=true;return;}}catch(e){}
     if(!estPodePublicar()||!window.DB||!window.DB.estoque){setTimeout(rodar,5000);return;}
     feito=true;
     estRefazerDescricoesV2();
+    _estDescMudou=false;
     var ids=(window.DB.estoque.pecas||[]).map(function(p){return p.id;});
     ids.reduce(function(prom,id){
-      return prom.then(function(){return estPublicarPeca(id);}).then(function(){return new Promise(function(r){setTimeout(r,1500);});});
-    },Promise.resolve());
+      return prom.then(function(){return estPublicarPeca(id,true);}).then(function(){return new Promise(function(r){setTimeout(r,1500);});});
+    },Promise.resolve()).then(function(){
+      // v3.18: antes gravava na nuvem uma vez POR PEÇA ("Salvando na nuvem" sem parar). Agora uma vez só.
+      if(_estDescMudou){_estDescMudou=false;saveDB();}
+    });
   }
   setTimeout(rodar,8000);
 })();

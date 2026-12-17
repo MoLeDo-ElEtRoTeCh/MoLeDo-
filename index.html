@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="css/notificacoes.css">
 <link rel="stylesheet" href="css/estoque.css">
 <link rel="stylesheet" href="css/ana.css">
+<link rel="stylesheet" href="css/equipe.css">
 <style id="access-gate-style">
 html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escolha-overlay):not(#pub-ficha){display:none!important;}
 </style>
@@ -32,7 +33,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <body>
 <script src="shared/auth/acesso.js"></script>
 <div id="app-header">
-  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.17</div>
+  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.18</div>
   <img src="https://moledo-eletrotech.github.io/MoLeDo-/logo.png" style="max-height:115px;width:auto;display:block;margin:0 auto;" alt="MoLeDo ElEtRoTeCh">
 </div>
 <div id="alert-banner"><div id="alert-pulse"></div><div id="alert-ticker-wrap"><div id="alert-ticker"><span id="alert-text"></span></div></div></div>
@@ -217,6 +218,8 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <script src="modules/lembretes/lembretes.js"></script>
 <script src="modules/lembretes/verificacao.js"></script>
 <script src="modules/secretaria/avisos.js"></script>
+<script src="shared/equipe/ponte.js"></script>
+<script src="shared/equipe/painel-admin.js"></script>
 <script src="modules/estoque/dados.js"></script>
 <script src="modules/estoque/etiquetas-campo.js"></script>
 <script src="modules/estoque/lista.js"></script>
@@ -294,8 +297,8 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <!-- FIREBASE -->
 <script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
-import{getFirestore,doc,getDoc,runTransaction}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
-import{initializeAuth,browserSessionPersistence,browserLocalPersistence,signInWithEmailAndPassword,signOut,onAuthStateChanged}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
+import{getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,runTransaction}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
+import{initializeAuth,browserSessionPersistence,browserLocalPersistence,inMemoryPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import{initializeAppCheck,ReCaptchaEnterpriseProvider}from'https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js';
 
 const firebaseConfig={
@@ -325,11 +328,68 @@ const auth=initializeAuth(app,{persistence:PAINEL_LOJA?browserLocalPersistence:b
 if(!PAINEL_LOJA){try{if(window.indexedDB)indexedDB.deleteDatabase('firebaseLocalStorageDb');}catch(e){}}
 // v3.13: quem entrou. A conta do Luiz (dono) abre tudo; qualquer outra conta liberada nas regras abre a área da Ana.
 const DONO_UID='RAlnAWSxQOYIOU1cIYO1w7tQsve2';
+// v3.18: as outras contas são liberadas pelo Luiz no painel 🛡️ (acessos/<uid>).
+// Completo + "app inteiro" = perfil 'equipe'; Completo sem app inteiro = área da Ana; Técnico = página própria (tecnico.html).
+window.MOLEDO_ACESSO=null;
 function definirPerfil(user){
-  window.MOLEDO_PERFIL=(user&&user.uid===DONO_UID)?'luiz':'ana';
-  document.documentElement.setAttribute('data-perfil',window.MOLEDO_PERFIL);
-  return window.MOLEDO_PERFIL;
+  var a=window.MOLEDO_ACESSO,perfil='ana';
+  if(user&&user.uid===DONO_UID)perfil='luiz';
+  else if(a&&a.tipo==='completo'&&a.perms&&a.perms.tudo)perfil='equipe';
+  window.MOLEDO_PERFIL=perfil;
+  var h=document.documentElement,p=(a&&a.perms)||{};
+  h.setAttribute('data-perfil',perfil);
+  if(perfil!=='luiz'&&!p.msg)h.setAttribute('data-sem-msg','1');else h.removeAttribute('data-sem-msg');
+  if(perfil!=='luiz'&&!p.fin)h.setAttribute('data-sem-fin','1');else h.removeAttribute('data-sem-fin');
+  return perfil;
 }
+function telaConta(titulo,texto){
+  var el=document.getElementById('conta-overlay');
+  if(!el){el=document.createElement('div');el.id='conta-overlay';document.body.appendChild(el);}
+  el.innerHTML='<div class="conta-caixa"><div class="conta-titulo">'+titulo+'</div><div class="conta-texto">'+texto+'</div>'+
+    '<button class="conta-sair" onclick="window._sairConta()">Sair</button></div>';
+}
+window._sairConta=async function(){try{await signOut(auth);}catch(e){}var el=document.getElementById('conta-overlay');if(el)el.remove();};
+// Confere se a conta (que não é a do Luiz) foi liberada e o que ela pode fazer.
+async function conferirConta(user){
+  if(!user)return false;
+  if(user.uid===DONO_UID){window.MOLEDO_ACESSO=null;return true;}
+  var ref=doc(db,'acessos',user.uid),snap;
+  try{snap=await getDoc(ref);}catch(e){window._bloquearAcesso('Sem conexão. Não foi possível validar o acesso.');return false;}
+  if(auth.currentUser!==user)return false;
+  var email=String(user.email||'').replace(/[<>&"]/g,'');
+  if(!snap.exists()){
+    try{await setDoc(doc(db,'pedidosAcesso',user.uid),{email:email.slice(0,120),em:Date.now()});}catch(e){}
+    telaConta('⏳ Conta sem acesso ainda','Peça ao Luiz para liberar a sua conta.<br><small>'+email+'</small>');
+    return false;
+  }
+  var a=snap.data();window.MOLEDO_ACESSO=a;
+  if(a.bloqueado){telaConta('🔒 Conta bloqueada','Fale com o Luiz para desbloquear.');return false;}
+  if(a.tipo==='tecnico'){
+    // Técnico tem página própria, sem valores. Abrir o app principal fica anotado; 3 vezes = bloqueia.
+    var av=(Array.isArray(a.avisos)?a.avisos:[]).concat([{m:'abriu o app principal',em:Date.now()}]).slice(-20);
+    var vezes=av.filter(function(x){return x&&x.m==='abriu o app principal';}).length;
+    try{
+      if(vezes>=3)await updateDoc(ref,{bloqueado:true,motivo:'tentou abrir o app principal '+vezes+' vezes',bloqueadoEm:Date.now()});
+      else await updateDoc(ref,{avisos:av});
+    }catch(e){}
+    if(vezes>=3){telaConta('🔒 Conta bloqueada','Fale com o Luiz para desbloquear.');return false;}
+    location.replace('tecnico.html');
+    return false;
+  }
+  return a.tipo==='completo';
+}
+// Ponte para os arquivos normais do app (ponte do técnico e painel do administrador).
+window._fb={db:db,doc:doc,getDoc:getDoc,setDoc:setDoc,updateDoc:updateDoc,deleteDoc:deleteDoc,collection:collection,onSnapshot:onSnapshot,runTransaction:runTransaction,
+  // Cria a conta num "segundo login" que só existe na memória: o Luiz continua logado.
+  criarConta:async function(email,senha){
+    if(auth.currentUser&&auth.currentUser.uid!==DONO_UID)throw new Error('so o Luiz');
+    if(!window._appCadastro)window._appCadastro=initializeApp(firebaseConfig,'cadastro');
+    if(!window._authCadastro)window._authCadastro=initializeAuth(window._appCadastro,{persistence:inMemoryPersistence});
+    var cred=await createUserWithEmailAndPassword(window._authCadastro,email,senha);
+    var uid=cred.user.uid;
+    try{await signOut(window._authCadastro);}catch(e){}
+    return uid;
+  }};
 
 // Ponte mínima para o fluxo Zebra. O token fica somente em memória e nunca é salvo.
 window._getPrintCurrentUid=function(){return auth.currentUser?auth.currentUser.uid:null;};
@@ -444,6 +504,7 @@ async function gravarNaNuvem(){
     textoNuvemEst=res.textoE;
     if(res.final.estoqueCopiaV315&&!window.DB.estoqueCopiaV315)window.DB.estoqueCopiaV315=res.final.estoqueCopiaV315;
     nuvemPendente=false;
+    if(typeof equipePublicarAgendar==='function')equipePublicarAgendar();
     if(res.juntou){
       aplicarDadosJuntados(enviado,res.final);
       hideSyncToast('☁️ Salvo! Juntei com as mudanças do outro aparelho.');
@@ -559,6 +620,7 @@ async function loadFromFirebase(){
     nuvemCarregada=true;
     if(document.documentElement.getAttribute('data-access-validado')==='sim')window._fbReady=true;
     executarMigracoesNuvem();
+    if(window._fbReady&&window.MOLEDO_PERFIL==='luiz'&&typeof equipeIniciarPonte==='function')equipeIniciarPonte();
   }catch(e){
     console.log('load error',e);
     window._fbReady=false;
@@ -763,7 +825,8 @@ function addLogoutBtn(){
     btn.onclick=sairComSeguranca;toolbar.appendChild(btn);
     header.appendChild(toolbar);
     renderContador();
-    if(window.MOLEDO_PERFIL!=='ana'&&typeof iniciarAvisosSecretaria==='function')iniciarAvisosSecretaria();
+    if(window.MOLEDO_PERFIL==='luiz'&&typeof iniciarAvisosSecretaria==='function')iniciarAvisosSecretaria();
+    if(window.MOLEDO_PERFIL==='luiz'&&typeof admCriarBotao==='function')admCriarBotao();
   }
 }
 
@@ -838,17 +901,18 @@ function liberarAcessoValidado(){
   }
 }
 window._validarAcessoAtual=async function(){
-  if(await validarAcesso(auth.currentUser))liberarAcessoValidado();
+  if(await validarAcesso(auth.currentUser)&&await conferirConta(auth.currentUser))liberarAcessoValidado();
 };
 onAuthStateChanged(auth,async function(user){
   window._authRespondeu=true; // v3.7: o login respondeu (o aviso "Sem conexão" de 15 s não vale mais)
   if(user){
     // A sessao em cache so libera a interface depois da validacao online.
     if(!await validarAcesso(user))return;
+    if(!await conferirConta(user))return;
     liberarAcessoValidado();
   } else {
     // Não logado
-    ++acessoSeq;clearTimeout(acessoExpiracao);interfacePreparada=false;nuvemCarregada=false;textoNuvem=null;textoNuvemEst=null;nuvemPendente=false;
+    ++acessoSeq;clearTimeout(acessoExpiracao);interfacePreparada=false;window.MOLEDO_ACESSO=null;nuvemCarregada=false;textoNuvem=null;textoNuvemEst=null;nuvemPendente=false;
     window._bloquearAcesso('Faça login para acessar.');
     window._fbReady=false;
     if(window.zebraPararPolling)window.zebraPararPolling();

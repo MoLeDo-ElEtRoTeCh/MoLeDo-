@@ -56,7 +56,7 @@ function renderDiagContent(r){
   var botoesHtml='<div style="display:flex;gap:8px;margin-top:8px;margin-bottom:20px;">'+
     '<button type="button" class="btn btn-cyan" style="flex:1;justify-content:center;" onclick="salvarDiagnostico()">SALVAR</button>'+
     '<button type="button" class="btn btn-wa" style="flex:1;justify-content:center;" onclick="salvarDiagnosticoEEnviar()">SALVAR E ENVIAR</button></div>';
-  el.innerHTML=aberHtml+descHtml+itensHtml+descontoHtml+
+  el.innerHTML=(typeof equipeDiagTecnicoHTML==='function'?equipeDiagTecnicoHTML(r):'')+aberHtml+descHtml+itensHtml+descontoHtml+
     '<div class="diag-total-box" id="diag-total-box"></div>'+
     '<div class="section-title">Calculadora de Parcelas</div><div class="calc-box" id="diag-calc-box"></div>'+
     botoesHtml;

@@ -56,7 +56,10 @@ self.addEventListener('fetch', function (e) {
   if (!podeGuardar(url)) return;
   var navegacao = req.mode === 'navigate';
   // A página do app é guardada numa chave só (o QR abre com ?robo=..., o resto da URL é igual).
-  var chave = navegacao ? self.registration.scope : req;
+  // v3.18: a página do técnico (tecnico.html) tem chave própria, para não trocar a página do app.
+  var raiz = new URL(self.registration.scope).pathname;
+  var ehApp = url.pathname === raiz || url.pathname === raiz + 'index.html';
+  var chave = navegacao ? (ehApp ? self.registration.scope : url.origin + url.pathname) : req;
   e.respondWith(
     caches.open(CACHE_APP).then(function (cache) {
       return cache.match(chave, navegacao ? { ignoreSearch: true } : undefined).then(function (guardado) {

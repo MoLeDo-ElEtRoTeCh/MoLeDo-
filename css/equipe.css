@@ -1,0 +1,29 @@
+/* v3.18: contas da equipe, painel do administrador e diagnóstico do técnico */
+#conta-overlay{position:fixed;inset:0;background:#0a0c10;z-index:10050;display:flex;align-items:center;justify-content:center;padding:24px;}
+#conta-overlay .conta-caixa{max-width:380px;width:100%;background:#111520;border:1px solid rgba(0,229,255,.3);border-radius:14px;padding:22px;text-align:center;}
+#conta-overlay .conta-titulo{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:#00e5ff;margin-bottom:10px;}
+#conta-overlay .conta-texto{font-size:15px;color:#cfd8dc;line-height:1.5;margin-bottom:18px;}
+#conta-overlay .conta-sair{background:rgba(255,23,68,.12);border:1px solid rgba(255,23,68,.4);color:#ff5c7a;border-radius:10px;padding:10px 26px;font-size:15px;font-weight:700;cursor:pointer;}
+
+.adm-card{display:flex;flex-direction:column;gap:8px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;font-size:14px;}
+.adm-card.adm-bloq{border-color:rgba(255,23,68,.6);background:rgba(255,23,68,.06);}
+.adm-sub{font-size:12px;color:var(--text3);margin-top:2px;line-height:1.4;}
+.adm-motivo{font-size:13px;color:#ff5c7a;font-weight:700;margin-top:4px;}
+.adm-botoes{display:flex;flex-wrap:wrap;gap:6px;}
+.adm-botoes .btn{padding:6px 10px;font-size:12px;}
+.adm-op{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--text2);margin:6px 0;line-height:1.4;cursor:pointer;}
+.adm-op input{margin-top:3px;flex-shrink:0;width:18px;height:18px;}
+
+.eq-diag-tec{background:rgba(255,170,0,.07);border:1px solid rgba(255,170,0,.35);border-radius:10px;padding:10px;margin-bottom:12px;}
+.eq-diag-txt{font-size:14px;color:var(--text);white-space:pre-wrap;margin-bottom:6px;}
+.eq-diag-itens{font-size:13px;color:var(--text2);margin-bottom:8px;}
+.eq-diag-btn{width:100%;padding:10px;background:rgba(138,43,226,.18);border:1px solid rgba(138,43,226,.5);border-radius:8px;color:#c77dff;font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;cursor:pointer;}
+
+/* Conta "Completo" sem permissão de mensagem / financeiro (a conta do Luiz nunca tem essas marcas) */
+html[data-sem-msg] .btn-wa,
+html[data-sem-msg] [onclick*="abrirWhatsApp"],
+html[data-sem-msg] [onclick*="enviarWhats"],
+html[data-sem-msg] #btn-secretaria{display:none!important;}
+html[data-sem-fin] #cnt-valor,
+html[data-sem-fin] [onclick*="abrirResumoFinanceiro"]{display:none!important;}
+html[data-perfil="equipe"] #btn-secretaria{display:none!important;}
