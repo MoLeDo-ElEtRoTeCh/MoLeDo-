@@ -7,7 +7,16 @@
 // notificação pergunta ao Worker apenas se o aviso mais novo é urgente (sem nome nem telefone).
 var SINAL_URL = 'https://moledo-secretaria.moledoeletrotech.workers.dev/sinal';
 
-var CACHE_APP = 'moledo-app-v1';
+// v3.20: o nome da cópia muda a cada versão. Ao chegar versão nova, a cópia antiga é apagada inteira,
+// para nunca misturar tela nova com arquivo velho (foi o erro do bloco de nota na 3.19).
+// Ao subir versão, troque também este número.
+var CACHE_APP = 'moledo-app-v3.20';
+
+// Busca na internet conferindo com o GitHub (sem usar arquivo velho do navegador; se não mudou, vem rápido).
+function buscarFresco(req, url) {
+  if (url.origin === self.location.origin && req.mode !== 'navigate') return fetch(url.href, { cache: 'no-cache' });
+  return fetch(req);
+}
 
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
@@ -40,7 +49,7 @@ self.addEventListener('message', function (e) {
       var chave = pagina ? self.registration.scope : url.href;
       return cache.match(chave, pagina ? { ignoreSearch: true } : undefined).then(function (ja) {
         if (ja) return null;
-        return fetch(url.href).then(function (r) {
+        return fetch(url.href, url.origin === self.location.origin ? { cache: 'no-cache' } : undefined).then(function (r) {
           if (r && (r.ok || r.type === 'opaque') && !r.redirected) return cache.put(chave, r);
         }).catch(function () {});
       });
@@ -63,7 +72,7 @@ self.addEventListener('fetch', function (e) {
   e.respondWith(
     caches.open(CACHE_APP).then(function (cache) {
       return cache.match(chave, navegacao ? { ignoreSearch: true } : undefined).then(function (guardado) {
-        var daRede = fetch(req).then(function (r) {
+        var daRede = buscarFresco(req, url).then(function (r) {
           if (r && (r.ok || r.type === 'opaque') && !(navegacao && r.redirected)) cache.put(chave, r.clone()).catch(function () {});
           return r;
         });
