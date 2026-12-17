@@ -45,21 +45,22 @@ function notaDividirLinhas(ctx,texto){
   return linhas;
 }
 
-async function notaRenderizarEtiquetas(r,c,texto){
+// v3.19: opt = {numero, identificacao} para a anotação avulsa (sem robô)
+async function notaRenderizarEtiquetas(r,c,texto,opt){
   if(!String(texto).trim())throw new Error('Escreva uma nota antes de imprimir.');
   await zebraAguardarFontes();
   var template=await zebraCarregarTemplate();
   var medir=document.createElement('canvas').getContext('2d');
   var linhas=notaDividirLinhas(medir,texto),total=Math.ceil(linhas.length/6),paginas=[];
-  var nome=zebraNomeLista(r,c)||'CLIENTE',modelo=descricaoEquipamento(r)||'—';
+  var nome=opt?'':(zebraNomeLista(r,c)||'CLIENTE'),modelo=opt?'':(descricaoEquipamento(r)||'—');
   for(var i=0;i<total;i++){
     var canvas=document.createElement('canvas');canvas.width=480;canvas.height=320;
     var ctx=canvas.getContext('2d',{willReadFrequently:true});
     ctx.imageSmoothingEnabled=false;ctx.fillStyle='#fff';ctx.fillRect(0,0,480,320);
     ctx.drawImage(template,0,0,480,320);
     ctx.fillStyle='#fff';ctx.fillRect(0,72,480,188);
-    zebraDrawFit(ctx,String(Number(r.numVisual||0)).padStart(3,'0'),397,54,75,31,12,800);
-    var identificacao=String(nome+' · '+modelo).toUpperCase();
+    zebraDrawFit(ctx,opt?String(opt.numero||''):String(Number(r.numVisual||0)).padStart(3,'0'),397,54,75,31,12,800);
+    var identificacao=opt?String(opt.identificacao||'').toUpperCase():String(nome+' · '+modelo).toUpperCase();
     zebraSetFont(ctx,18,800);
     if(ctx.measureText(identificacao).width<=452){
       zebraDrawFit(ctx,identificacao,14,98,452,23,18,800);

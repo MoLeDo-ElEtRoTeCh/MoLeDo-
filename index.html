@@ -33,7 +33,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <body>
 <script src="shared/auth/acesso.js"></script>
 <div id="app-header">
-  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.18</div>
+  <div style="position:absolute;top:8px;right:10px;z-index:5;font-family:'Share Tech Mono',monospace;font-size:10px;font-weight:700;color:#00b8d9;background:rgba(0,184,217,.08);border:1px solid rgba(0,184,217,.28);border-radius:7px;padding:3px 7px;letter-spacing:.4px;">Versão 3.19</div>
   <img src="https://moledo-eletrotech.github.io/MoLeDo-/logo.png" style="max-height:115px;width:auto;display:block;margin:0 auto;" alt="MoLeDo ElEtRoTeCh">
 </div>
 <div id="alert-banner"><div id="alert-pulse"></div><div id="alert-ticker-wrap"><div id="alert-ticker"><span id="alert-text"></span></div></div></div>
@@ -200,6 +200,7 @@ html:not([data-access-validado="sim"]) body > :not(#login-overlay):not(#qr-escol
 <script src="modules/equipamentos/timeline.js"></script>
 <script src="modules/equipamentos/edicao.js"></script>
 <script src="modules/equipamentos/notas.js"></script>
+<script src="modules/equipamentos/nota-avulsa.js"></script>
 <script src="modules/atendimento/etapas.js"></script>
 <script src="modules/atendimento/bancada.js"></script>
 <script src="modules/atendimento/entrega.js"></script>
@@ -827,6 +828,7 @@ function addLogoutBtn(){
     renderContador();
     if(window.MOLEDO_PERFIL==='luiz'&&typeof iniciarAvisosSecretaria==='function')iniciarAvisosSecretaria();
     if(window.MOLEDO_PERFIL==='luiz'&&typeof admCriarBotao==='function')admCriarBotao();
+    if(window.MOLEDO_PERFIL!=='ana'&&typeof notaAvulsaCriarBotao==='function')notaAvulsaCriarBotao();
   }
 }
 
