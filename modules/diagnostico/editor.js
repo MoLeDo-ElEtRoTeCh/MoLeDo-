@@ -28,12 +28,12 @@ function renderDiagContent(r){
   var cats=[];ativos.forEach(function(x){if(cats.indexOf(x.cat)===-1)cats.push(x.cat);});cats.sort();
   // Abertura — 3 opções: com abertura, sem abertura, nenhuma
   var aberSel = d.abertura===200?'com':d.abertura===80?'sem':(d.abertura===0&&d._semCobranca?'nenhum':'com');
-  var aberHtml='<div class="section-title">Abertura / Diagnóstico</div>'+
+  var aberHtml='<div class="diag-so-luiz"><div class="section-title">Abertura / Diagnóstico</div>'+
     '<div class="abertura-row" style="display:flex;gap:8px;">'+
     '<button type="button" class="abertura-btn'+(aberSel==='com'?' sel':'')+'" onclick="selAbertura(200,this)" data-aber="com">🔧 Com abertura<br><strong>R$ 200,00</strong></button>'+
     '<button type="button" class="abertura-btn'+(aberSel==='sem'?' sel':'')+'" onclick="selAbertura(80,this)" data-aber="sem">🔍 Sem abertura<br><strong>R$ 80,00</strong></button>'+
     '<button type="button" class="abertura-btn'+(aberSel==='nenhum'?' sel':'')+'" onclick="selAbertura(0,this)" data-aber="nenhum" style="font-size:12px;">🚫 Sem cobrança</button>'+
-    '</div>';
+    '</div></div>';
   // Seção descrição + botão IA
   var descHtml='<div class="section-title">Descrição / Complemento</div>'+
     '<div style="display:flex;gap:8px;margin-bottom:6px;">'+
@@ -42,11 +42,11 @@ function renderDiagContent(r){
   // Seção IA — só o botão Descrever para IA (seleção manual removida)
   var itensHtml='<div class="section-title">Serviços / Peças</div>'+
     '<button type="button" onclick="abrirIADiag()" style="width:100%;padding:12px;background:linear-gradient(135deg,rgba(138,43,226,.25),rgba(0,229,255,.15));border:1px solid rgba(138,43,226,.5);border-radius:10px;color:#c77dff;font-family:\'Rajdhani\',sans-serif;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px;">✨ Descrever para IA — ela monta o diagnóstico e os valores</button>';
-  var descontoHtml='<div class="section-title">Desconto / Extras</div>'+
+  var descontoHtml='<div class="section-title"><span class="diag-so-luiz">Desconto / Extras</span></div>'+
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">'+
-    '<div><div style="font-size:11px;color:var(--text3);margin-bottom:4px;font-weight:700;">💸 DESCONTO (R$)</div>'+
+    '<div class="diag-so-luiz"><div style="font-size:11px;color:var(--text3);margin-bottom:4px;font-weight:700;">💸 DESCONTO (R$)</div>'+
     '<input type="number" id="diag-desconto" class="form-input" value="'+(d.desconto||0)+'" min="0" step="0.01" oninput="atualizarTotalDiag()"></div>'+
-    '<div><div style="font-size:11px;color:var(--text3);margin-bottom:4px;font-weight:700;">🚚 FRETE (R$)</div>'+
+    '<div class="diag-so-luiz"><div style="font-size:11px;color:var(--text3);margin-bottom:4px;font-weight:700;">🚚 FRETE (R$)</div>'+
     '<input type="number" id="diag-frete" class="form-input" value="'+(d.frete||0)+'" min="0" step="0.01" oninput="atualizarTotalDiag()"></div>'+
     '<div style="grid-column:1/-1;"><div style="font-size:11px;color:var(--text3);margin-bottom:4px;font-weight:700;">➕ SERVIÇOS / PEÇAS COBRADOS</div>'+
     '<div id="avulso-list"></div>'+
@@ -57,8 +57,8 @@ function renderDiagContent(r){
     '<button type="button" class="btn btn-cyan" style="flex:1;justify-content:center;" onclick="salvarDiagnostico()">SALVAR</button>'+
     '<button type="button" class="btn btn-wa" style="flex:1;justify-content:center;" onclick="salvarDiagnosticoEEnviar()">SALVAR E ENVIAR</button></div>';
   el.innerHTML=(typeof equipeDiagTecnicoHTML==='function'?equipeDiagTecnicoHTML(r):'')+aberHtml+descHtml+itensHtml+descontoHtml+
-    '<div class="diag-total-box" id="diag-total-box"></div>'+
-    '<div class="section-title">Calculadora de Parcelas</div><div class="calc-box" id="diag-calc-box"></div>'+
+    '<div class="diag-so-luiz"><div class="diag-total-box" id="diag-total-box"></div>'+
+    '<div class="section-title">Calculadora de Parcelas</div><div class="calc-box" id="diag-calc-box"></div></div>'+
     botoesHtml;
   el.dataset.abertura=d.abertura||200;
   // Inicializar lista de itens avulsos (vinda do diagnóstico salvo ou da IA)

@@ -27,3 +27,57 @@ html[data-sem-msg] #btn-secretaria{display:none!important;}
 html[data-sem-fin] #cnt-valor,
 html[data-sem-fin] [onclick*="abrirResumoFinanceiro"]{display:none!important;}
 html[data-perfil="equipe"] #btn-secretaria{display:none!important;}
+
+/* ── v4.0: funcionário (técnico) no app normal: sem valores, sem contato com cliente, sem finalizar ── */
+html[data-perfil="tecnico"] .diag-so-luiz,
+html[data-perfil="tecnico"] .diag-preco,
+html[data-perfil="tecnico"] #cnt-valor,
+html[data-perfil="tecnico"] #btn-lembrete,
+html[data-perfil="tecnico"] #btn-secretaria,
+html[data-perfil="tecnico"] #btn-relatorio,
+html[data-perfil="tecnico"] #btn-admin,
+html[data-perfil="tecnico"] .eq-diag-btn,
+html[data-perfil="tecnico"] #tabs-bar .tab-btn[onclick*="relatorio"],
+html[data-perfil="tecnico"] #tabs-bar .tab-btn[onclick*="lixeira"],
+html[data-perfil="tecnico"] .btn-wa,
+html[data-perfil="tecnico"] [onclick*="abrirWhatsApp"],
+html[data-perfil="tecnico"] [onclick*="enviarWhats"],
+html[data-perfil="tecnico"] [onclick*="reenviarWA"],
+html[data-perfil="tecnico"] [onclick*="salvarDiagnosticoEEnviar"],
+html[data-perfil="tecnico"] [onclick*="marcarRoboPago"],
+html[data-perfil="tecnico"] [onclick*="marcarRoboEntregue"],
+html[data-perfil="tecnico"] [onclick*="confirmarEntrega"],
+html[data-perfil="tecnico"] [onclick*="executarEntrega"],
+html[data-perfil="tecnico"] [onclick*="confirmarServicoPronto"],
+html[data-perfil="tecnico"] [onclick*="oferecerAvisoServicoPronto"],
+html[data-perfil="tecnico"] [onclick*="Cobranca"],
+html[data-perfil="tecnico"] [onclick*="Pix"],
+html[data-perfil="tecnico"] [onclick*="abrirResumoFinanceiro"],
+html[data-perfil="tecnico"] [onclick*="abrirSeletorOS"],
+html[data-perfil="tecnico"] [onclick*="gerarOS"],
+html[data-perfil="tecnico"] [onclick*="abrirCancelamento"],
+html[data-perfil="tecnico"] [onclick*="enviarLembreteRetirada"],
+html[data-perfil="tecnico"] [onclick*="moverParaLixeira"],
+html[data-perfil="tecnico"] [onclick*="republicarFichaPublica"],
+html[data-perfil="tecnico"] [onclick*="abrirConfigDiag"],
+html[data-perfil="tecnico"] [onclick*="abrirAgendamento"]{display:none!important;}
+
+#btn-tec-sync{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9000;border-radius:20px;padding:7px 16px;font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;cursor:pointer;
+  background:rgba(0,229,255,.12);border:1px solid rgba(0,229,255,.45);color:#00e5ff;box-shadow:0 2px 12px rgba(0,0,0,.5);}
+#btn-tec-sync.tem{background:linear-gradient(135deg,#00a86b,#007f50);border-color:#00e676;color:#fff;animation:tecPulsa 1.6s infinite;}
+#btn-tec-sync.espera{background:rgba(255,170,0,.12);border-color:rgba(255,170,0,.5);color:#ffc04d;}
+@keyframes tecPulsa{0%,100%{box-shadow:0 0 0 0 rgba(0,230,118,.5);}50%{box-shadow:0 0 0 8px rgba(0,230,118,0);}}
+
+/* Aviso do funcionário na frente (tela do Luiz) */
+#eq-aviso-frente{position:fixed;inset:0;z-index:10040;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:20px;}
+#eq-aviso-frente .eq-af-caixa{max-width:420px;width:100%;background:#111520;border:2px solid #ffb300;border-radius:14px;padding:20px;}
+#eq-aviso-frente .eq-af-tit{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:#ffc04d;margin-bottom:10px;}
+#eq-aviso-frente .eq-af-lista{font-size:15px;color:#e0f0ff;line-height:1.55;margin-bottom:16px;max-height:50vh;overflow:auto;}
+#eq-aviso-frente button{width:100%;padding:12px;border-radius:10px;border:1px solid #ffb300;background:#ffb300;color:#111;font-size:17px;font-weight:800;cursor:pointer;}
+.eq-av-item{font-size:13px;border-bottom:1px solid var(--border);padding:6px 0;color:var(--text2);}
+.eq-av-item b{color:var(--text);}
+.eq-av-item.novo{color:#ffc04d;}
+.adm-qr{display:flex;flex-direction:column;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:12px;margin:8px 0;}
+.adm-qr img,.adm-qr canvas{width:220px;height:220px;image-rendering:pixelated;}
+.adm-robo-op{display:flex;gap:8px;align-items:center;font-size:14px;padding:7px 4px;border-bottom:1px solid var(--border);cursor:pointer;}
+.adm-robo-op input{width:20px;height:20px;flex-shrink:0;}

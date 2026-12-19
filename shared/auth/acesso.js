@@ -20,6 +20,28 @@ function mostrarLoginSeguro(){
       <button type="submit" style="width:100%;background:linear-gradient(135deg,#007ea8,#005f7f);border:1px solid #007ea8;color:#fff;padding:13px;border-radius:10px;font-family:\'Rajdhani\',sans-serif;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:1px;">ENTRAR</button>
     </form>`;
   document.body.appendChild(el);
+  // v4.0: quem abriu pelo QR/link do Luiz (?equipe=1) cria a própria conta aqui
+  if(/[?&]equipe=1/.test(location.search))montarCadastroEquipe(el);
+}
+var CAMPO='width:100%;background:#0e1118;border:1px solid #1e2d45;border-radius:8px;padding:12px;color:#e0f0ff;font-family:Rajdhani,sans-serif;font-size:14px;outline:none;';
+function montarCadastroEquipe(el){
+  var f=el.querySelector('#login-form');if(!f)return;
+  var c=document.createElement('form');
+  c.id='cadastro-equipe';c.setAttribute('autocomplete','on');
+  c.style.cssText='background:#111520;border:1px solid #1e2d45;border-radius:16px;padding:24px;width:100%;max-width:340px;';
+  c.onsubmit=function(ev){ev.preventDefault();if(window._criarContaEquipe)window._criarContaEquipe();else{var e=document.getElementById('cad-erro');e.textContent='Carregando... toque de novo em alguns segundos.';e.style.display='block';}};
+  c.innerHTML='<div style="font-family:Orbitron,monospace;font-size:14px;font-weight:700;color:#00e5ff;margin-bottom:8px;">👷 Criar minha conta</div>'+
+    '<div style="font-size:13px;color:#8aa0b8;margin-bottom:14px;line-height:1.4;">Crie seu e-mail e senha. Depois o Luiz autoriza a sua entrada.</div>'+
+    '<div style="margin-bottom:10px;"><input id="cad-nome" type="text" autocomplete="name" placeholder="Seu nome" maxlength="40" style="'+CAMPO+'"></div>'+
+    '<div style="margin-bottom:10px;"><input id="cad-email" type="email" autocomplete="username" placeholder="Seu e-mail" style="'+CAMPO+'"></div>'+
+    '<div style="margin-bottom:10px;"><input id="cad-senha" type="password" autocomplete="new-password" placeholder="Crie uma senha (mínimo 6)" style="'+CAMPO+'"></div>'+
+    '<div style="margin-bottom:14px;"><input id="cad-senha2" type="password" autocomplete="new-password" placeholder="Repita a senha" style="'+CAMPO+'"></div>'+
+    '<div id="cad-erro" style="color:#ff1744;font-size:12px;margin-bottom:10px;display:none;"></div>'+
+    '<button type="submit" style="width:100%;background:linear-gradient(135deg,#00a86b,#007f50);border:1px solid #00a86b;color:#fff;padding:13px;border-radius:10px;font-family:Rajdhani,sans-serif;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:1px;">CRIAR MINHA CONTA</button>'+
+    '<div style="text-align:center;margin-top:14px;"><a href="#" id="cad-ja" style="color:#00b8d9;font-size:13px;">Já tenho conta → Entrar</a></div>';
+  f.style.display='none';
+  f.parentNode.insertBefore(c,f);
+  c.querySelector('#cad-ja').onclick=function(ev){ev.preventDefault();c.style.display='none';f.style.display='';};
 }
   window._mostrarLoginSeguro=mostrarLoginSeguro;
   window._bloquearAcesso=function(mensagem){

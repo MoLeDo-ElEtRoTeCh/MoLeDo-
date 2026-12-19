@@ -1,4 +1,5 @@
 function saveDB(){if(typeof sincronizarCobrancasPagas==='function')sincronizarCobrancasPagas();try{localStorage.setItem('moledo_v5',JSON.stringify(DB));}catch(e){}
+  if(window.MOLEDO_PERFIL==='tecnico'){if(typeof tecGuardarLocal==='function')tecGuardarLocal();return;} // v4.0: funcionário guarda no celular até tocar em Sincronizar
   if(window._fbReady)syncToFirebase();
   if(typeof secretariaAgendarDiretorio==='function')secretariaAgendarDiretorio(); // v3.7: lista de clientes da secretária
 }

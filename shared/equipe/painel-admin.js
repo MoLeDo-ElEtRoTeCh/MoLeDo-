@@ -31,6 +31,7 @@ function admOuvir(){
   F.onSnapshot(F.collection(F.db,'acessos'),function(qs){
     _admContas=[];qs.forEach(function(s){var d=s.data();d.uid=s.id;_admContas.push(d);});
     admBadge();
+    if(typeof equipePublicarAgendar==='function')equipePublicarAgendar(); // v4.0: lista de serviço mudou → cópia nova do técnico
   },function(e){console.log('acessos',e);});
   F.onSnapshot(F.collection(F.db,'pedidosAcesso'),function(qs){
     _admPedidos=[];qs.forEach(function(s){var d=s.data();d.uid=s.id;_admPedidos.push(d);});
@@ -41,7 +42,8 @@ var _admBloqVistos=null;
 function admBadge(){
   var pend=_admPedidos.filter(function(p){return !_admContas.some(function(c){return c.uid===p.uid;});});
   var bloq=_admContas.filter(function(c){return c.bloqueado;});
-  var n=pend.length+bloq.length;
+  var avNovos=admAvisosNaoVistos().length;
+  var n=pend.length+bloq.length+avNovos;
   var b=document.getElementById('badge-admin');
   if(b){b.textContent=n;b.style.display=n?'inline-block':'none';}
   var chaves=bloq.map(function(c){return c.uid+':'+(c.bloqueadoEm||0);}).join(',');
@@ -50,6 +52,7 @@ function admBadge(){
     showToast('🔒 Conta bloqueada: '+(novo.nome||novo.email||'')+' — '+(novo.motivo||''),9000);
   }
   _admBloqVistos=chaves;
+  admAvisoPedidoNovo(pend);
   var ov=document.getElementById('modal-overlay');
   if(ov&&ov.classList.contains('open')&&document.getElementById('adm-painel')&&Date.now()<_admAte)admMostrar();
 }
@@ -131,12 +134,13 @@ function admMostrar(){
   if(Date.now()>=_admAte){admAbrir();return;}
   var pend=_admPedidos.filter(function(p){return !_admContas.some(function(c){return c.uid===p.uid;});});
   var html='<div id="adm-painel"><div class="modal-title">🛡️ Painel do administrador</div>';
-  html+='<button class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:12px;" onclick="admFormConta()">➕ Criar conta nova</button>';
+  html+='<button class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:8px;" onclick="admMostrarQR()">📲 QR Code para o funcionário criar a conta</button>';
+  html+='<button class="btn" style="width:100%;justify-content:center;margin-bottom:12px;" onclick="admFormConta()">➕ Criar conta eu mesmo</button>';
   if(pend.length){
     html+='<div class="section-title">⏳ Pedindo acesso</div>';
     pend.forEach(function(p){
-      html+='<div class="adm-card"><div><b>'+esc(p.email||'(sem e-mail)')+'</b><div class="adm-sub">entrou no app e está esperando você liberar</div></div>'+
-        '<div class="adm-botoes"><button class="btn btn-cyan" onclick="admFormConta(\''+p.uid+'\')">Liberar</button>'+
+      html+='<div class="adm-card"><div><b>'+esc(p.nome||p.email||'(sem e-mail)')+'</b>'+(p.nome?' <span class="adm-sub">'+esc(p.email||'')+'</span>':'')+'<div class="adm-sub">criou a conta e está esperando você autorizar</div></div>'+
+        '<div class="adm-botoes"><button class="btn btn-cyan" onclick="admFormConta(\''+p.uid+'\')">✅ Autorizar</button>'+
         '<button class="btn btn-close" onclick="admRecusar(\''+p.uid+'\')">Recusar</button></div></div>';
     });
   }
@@ -150,11 +154,13 @@ function admMostrar(){
       (avisos.length?'<div class="adm-sub">⚠️ '+avisos.map(function(a){return esc(a.m||'')+' ('+new Date(a.em||0).toLocaleString('pt-BR')+')';}).join('<br>⚠️ ')+'</div>':'')+
       '</div><div class="adm-botoes">'+
       (c.bloqueado?'<button class="btn btn-cyan" onclick="admDesbloquear(\''+c.uid+'\')">🔓 Desbloquear</button>':'<button class="btn btn-close" onclick="admBloquear(\''+c.uid+'\')">🔒 Bloquear</button>')+
+      (c.tipo==='tecnico'?'<button class="btn btn-cyan" onclick="admServicos(\''+c.uid+'\')">🔧 Serviços ('+(Array.isArray(c.robos)?admRobosAtivos(c.robos).length:0)+')</button>':'')+
       '<button class="btn" onclick="admFormConta(\''+c.uid+'\')">✏️ Permissões</button>'+
       '<button class="btn btn-close" onclick="admRemover(\''+c.uid+'\')">🗑️ Tirar acesso</button></div></div>';
   });
-  html+='<div class="est-dica" style="margin-top:10px;">Técnico entra pelo link: <b>moledo-eletrotech.github.io/MoLeDo-/tecnico.html</b><br>'+
-    'O técnico nunca recebe valores (nem escondidos). Quem é "Completo" recebe os dados inteiros: o que você desmarcar some da tela dele.</div>';
+  html+=admAvisosHTML();
+  html+='<div class="est-dica" style="margin-top:10px;">O técnico usa o app igual ao seu, mas nunca recebe valores (nem escondidos), não fala com cliente e vê só os robôs que você passar em 🔧 Serviços. '+
+    'Quem é "Completo" recebe os dados inteiros: o que você desmarcar some da tela dele.</div>';
   html+='<div class="modal-actions"><button class="btn btn-close" onclick="_admAte=0;closeModal()">🔒 Fechar painel</button></div></div>';
   openModal(html);
 }
@@ -166,11 +172,11 @@ function admFormConta(uid){
   var tipo=c?c.tipo:'tecnico',p=(c&&c.perms)||{};
   window._admFormUid=uid||'';
   openModal('<div class="modal-title">'+(nova?'➕ Criar conta':'✏️ '+esc((c&&(c.nome||c.email))||(ped&&ped.email)||''))+'</div>'+
-    '<div class="form-group"><label class="form-label">Nome</label><input id="adm-nome" class="form-input" value="'+esc((c&&c.nome)||'')+'" placeholder="Ex.: João"></div>'+
+    '<div class="form-group"><label class="form-label">Nome</label><input id="adm-nome" class="form-input" value="'+esc((c&&c.nome)||(ped&&ped.nome)||'')+'" placeholder="Ex.: Breno"></div>'+
     (nova?'<div class="form-group"><label class="form-label">E-mail (é o login dele)</label><input id="adm-email" type="email" class="form-input" autocomplete="off"></div>'+
       '<div class="form-group"><label class="form-label">Senha dele (mínimo 6)</label><input id="adm-senha" type="text" class="form-input" autocomplete="new-password"></div>':'')+
     '<div class="form-group"><label class="form-label">Tipo de conta</label>'+
-      '<label class="adm-op"><input type="radio" name="adm-tipo" value="tecnico"'+(tipo==='tecnico'?' checked':'')+' onchange="admTipoMudou()"> 👷 <b>Técnico</b> — cadastra cliente e robô, põe observação, monta diagnóstico sem valor, vê estoque sem preço. Não vê valor nenhum e não fala com cliente.</label>'+
+      '<label class="adm-op"><input type="radio" name="adm-tipo" value="tecnico"'+(tipo==='tecnico'?' checked':'')+' onchange="admTipoMudou()"> 👷 <b>Técnico</b> — usa o app igual ao seu (IA, câmera do SN, check-in, diagnóstico, anotações), só nos robôs que você passar. Não vê valor nenhum, não fala com cliente e não finaliza.</label>'+
       '<label class="adm-op"><input type="radio" name="adm-tipo" value="completo"'+(tipo==='completo'?' checked':'')+' onchange="admTipoMudou()"> ⭐ <b>Completo</b> — vê os valores (para quem cuida do atendimento, como a Ana).</label></div>'+
     '<div id="adm-perms" style="'+(tipo==='completo'?'':'display:none;')+'">'+
       '<label class="adm-op"><input type="checkbox" id="adm-p-tudo"'+(p.tudo?' checked':'')+'> Usar o app inteiro (desmarcado: só Pedidos finalizados e Estoque)</label>'+
@@ -207,10 +213,11 @@ async function admSalvarConta(){
     }
     var antes=_admContas.find(function(x){return x.uid===uid;})||{};
     await F.setDoc(F.doc(F.db,'acessos',uid),{nome:nome,email:email,tipo:tipo,perms:perms,
-      bloqueado:!!antes.bloqueado,motivo:antes.motivo||'',bloqueadoEm:antes.bloqueadoEm||0,avisos:antes.avisos||[],
+      bloqueado:!!antes.bloqueado,motivo:antes.motivo||'',bloqueadoEm:antes.bloqueadoEm||0,avisos:antes.avisos||[],robos:Array.isArray(antes.robos)?antes.robos:[],
       criado:antes.criado||Date.now(),mudado:Date.now()});
     try{await F.deleteDoc(F.doc(F.db,'pedidosAcesso',uid));}catch(e){}
     showToast('✅ Conta de '+nome+' salva.');
+    if(tipo==='tecnico'&&!(antes.robos&&antes.robos.length)){setTimeout(function(){admServicos(uid);},400);return;} // v4.0: já escolhe os robôs dele
     setTimeout(admMostrar,300);
   }catch(e){
     console.log('conta',e);
@@ -246,4 +253,106 @@ async function admRemover(uid){
 async function admRecusar(uid){
   try{var F=admF();await F.deleteDoc(F.doc(F.db,'pedidosAcesso',uid));showToast('Pedido recusado.');}
   catch(e){showToast('⚠️ Não recusou.');}
+}
+
+// ── v4.0: QR Code para o funcionário criar a conta ──
+var ADM_LINK_EQUIPE='https://moledo-eletrotech.github.io/MoLeDo-/?equipe=1';
+function admMostrarQR(){
+  openModal('<div class="modal-title">📲 Funcionário criar a conta</div>'+
+    '<div class="est-dica">Peça para ele escanear com a câmera do celular dele. Abre o MoLeDo numa tela para ele criar e-mail e senha. Depois aparece para você aqui em <b>⏳ Pedindo acesso</b> (e um aviso na tela) para autorizar.</div>'+
+    '<div class="adm-qr"><canvas id="adm-qr-canvas" width="220" height="220"></canvas><div style="color:#111;font-size:12px;word-break:break-all;text-align:center;">'+esc(ADM_LINK_EQUIPE)+'</div></div>'+
+    '<div class="modal-actions" style="flex-wrap:wrap;"><button class="btn btn-close" onclick="admMostrar()">Voltar</button>'+
+    '<button class="btn btn-cyan" onclick="admCompartilharLink()">📤 Mandar o link</button></div>');
+  try{var cv=document.getElementById('adm-qr-canvas');zebraDesenharQr(cv.getContext('2d'),ADM_LINK_EQUIPE,0,0,220);}catch(e){console.log('qr',e);}
+}
+function admCompartilharLink(){
+  var t='Crie sua conta no MoLeDo: '+ADM_LINK_EQUIPE;
+  if(navigator.share){navigator.share({title:'MoLeDo',text:t}).catch(function(){});return;}
+  try{navigator.clipboard.writeText(ADM_LINK_EQUIPE).then(function(){showToast('🔗 Link copiado.');});}catch(e){showToast(ADM_LINK_EQUIPE,9000);}
+}
+
+// ── v4.0: aviso na frente quando alguém cria a conta ──
+function admPedidosVistos(){try{return JSON.parse(localStorage.getItem('moledo_adm_pedidos_vistos')||'null');}catch(e){return null;}}
+function admAvisoPedidoNovo(pend){
+  var vistos=admPedidosVistos();
+  if(vistos===null){try{localStorage.setItem('moledo_adm_pedidos_vistos',JSON.stringify(pend.map(function(p){return p.uid;})));}catch(e){}return;}
+  var novos=pend.filter(function(p){return vistos.indexOf(p.uid)===-1;});
+  if(!novos.length||document.getElementById('eq-aviso-frente'))return;
+  try{localStorage.setItem('moledo_adm_pedidos_vistos',JSON.stringify(vistos.concat(novos.map(function(p){return p.uid;})).slice(-100)));}catch(e){}
+  var el=document.createElement('div');el.id='eq-aviso-frente';
+  el.innerHTML='<div class="eq-af-caixa"><div class="eq-af-tit">👷 Funcionário pedindo acesso</div><div class="eq-af-lista">'+
+    novos.map(function(p){return '<div><b>'+esc(p.nome||'(sem nome)')+'</b> · '+esc(p.email||'')+'</div>';}).join('')+
+    '<div style="margin-top:8px;color:#8aa0b8;font-size:13px;">Ele criou a conta e está esperando você autorizar.</div></div>'+
+    '<button type="button" id="eq-af-ok">AUTORIZAR AGORA</button>'+
+    '<button type="button" id="eq-af-depois" style="margin-top:8px;background:transparent;color:#ffc04d;">Depois</button></div>';
+  document.body.appendChild(el);
+  document.getElementById('eq-af-ok').onclick=function(){el.remove();admAbrir();};
+  document.getElementById('eq-af-depois').onclick=function(){el.remove();};
+  try{
+    if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker)
+      navigator.serviceWorker.ready.then(function(reg){reg.showNotification('👷 Funcionário pedindo acesso',{body:novos.map(function(p){return p.nome||p.email;}).join(', '),tag:'moledo-pedido'});}).catch(function(){});
+  }catch(e){}
+}
+
+// ── v4.0: lista de serviço do técnico (os robôs que ele pode mexer) ──
+function admRobosAtivos(ids){
+  return (window.DB.robos||[]).filter(function(r){return r&&ids.indexOf(r.id)>-1&&!r._cancelado&&(r.status==='reparo'||r.status==='garantia');});
+}
+function admServicos(uid){
+  if(Date.now()>=_admAte){admAbrir();return;}
+  var c=_admContas.find(function(x){return x.uid===uid;});
+  var meus=(c&&Array.isArray(c.robos))?c.robos:[];
+  var ativos=(window.DB.robos||[]).filter(function(r){return r&&!r._cancelado&&(r.status==='reparo'||r.status==='garantia');});
+  var porCli={};
+  ativos.forEach(function(r){(porCli[r.clienteId]=porCli[r.clienteId]||[]).push(r);});
+  var nomeCli=function(id){var x=DB.clientes.find(function(k){return k.id===id;});return x?x.nome:'?';};
+  var cliIds=Object.keys(porCli).sort(function(a,b){return String(nomeCli(a)).localeCompare(String(nomeCli(b)),'pt-BR');});
+  window._admServUid=uid;
+  var html='<div class="modal-title">🔧 Serviços de '+esc((c&&(c.nome||c.email))||'')+'</div>'+
+    '<div class="est-dica">Marque os robôs que ele pode mexer. Ele vê só esses, como uma lista de serviço.</div>'+
+    '<input class="form-input" placeholder="🔍 Procurar cliente ou robô" oninput="admFiltrarServ(this.value)" style="margin:8px 0;">'+
+    '<div id="adm-serv-lista" style="max-height:52vh;overflow:auto;">';
+  cliIds.forEach(function(cid){
+    porCli[cid].sort(function(a,b){return (a.numVisual||0)-(b.numVisual||0);}).forEach(function(r){
+      var txt=nomeCli(cid)+' · #'+String(r.numVisual).padStart(3,'0')+' '+descricaoEquipamento(r)+(r.status==='garantia'?' (garantia)':'');
+      html+='<label class="adm-robo-op" data-busca="'+esc(txt.toLowerCase())+'"><input type="checkbox" class="adm-serv-cb" value="'+esc(r.id)+'"'+(meus.indexOf(r.id)>-1?' checked':'')+'> '+esc(txt)+'</label>';
+    });
+  });
+  if(!cliIds.length)html+='<div class="est-dica">Nenhum robô em reparo agora.</div>';
+  html+='</div><div class="modal-actions"><button class="btn btn-close" onclick="admMostrar()">Voltar</button>'+
+    '<button class="btn btn-primary" id="adm-serv-salvar" onclick="admSalvarServicos()">Salvar</button></div>';
+  openModal(html);
+}
+function admFiltrarServ(t){
+  t=String(t||'').toLowerCase().trim();
+  document.querySelectorAll('#adm-serv-lista .adm-robo-op').forEach(function(el){el.style.display=!t||el.getAttribute('data-busca').indexOf(t)>-1?'':'none';});
+}
+async function admSalvarServicos(){
+  if(Date.now()>=_admAte){admAbrir();return;}
+  var uid=window._admServUid,ids=[];
+  document.querySelectorAll('.adm-serv-cb').forEach(function(cb){if(cb.checked)ids.push(cb.value);});
+  var btn=document.getElementById('adm-serv-salvar');if(btn){btn.disabled=true;btn.textContent='Salvando...';}
+  try{
+    var F=admF();await F.updateDoc(F.doc(F.db,'acessos',uid),{robos:ids.slice(0,200)});
+    showToast('✅ Lista de serviço salva ('+ids.length+' robô(s)). Já aparece para ele.');
+    setTimeout(admMostrar,300);
+  }catch(e){console.log('servicos',e);showToast('⚠️ Não salvou. Tente de novo.');if(btn){btn.disabled=false;btn.textContent='Salvar';}}
+}
+
+// ── v4.0: avisos do funcionário guardados aqui ──
+function admAvisosNaoVistos(){
+  var v=[];try{v=JSON.parse(localStorage.getItem('moledo_eq_avisos_vistos')||'[]');}catch(e){}
+  return ((window.DB||{}).equipeAvisos||[]).filter(function(a){return a&&v.indexOf(a.id)===-1;});
+}
+function admAvisosHTML(){
+  var l=((window.DB||{}).equipeAvisos||[]).slice(-20).reverse();
+  if(!l.length)return '';
+  var nv=admAvisosNaoVistos().map(function(a){return a.id;});
+  return '<div class="section-title">📋 Avisos dos funcionários</div>'+
+    l.map(function(a){return '<div class="eq-av-item'+(nv.indexOf(a.id)>-1?' novo':'')+'"><b>'+esc(a.nome)+'</b> · '+esc(new Date(a.em).toLocaleString('pt-BR'))+'<br>'+a.linhas.join('<br>')+'</div>';}).join('')+
+    (nv.length?'<button class="btn" style="width:100%;justify-content:center;margin-top:6px;" onclick="admMarcarAvisosVistos()">✔️ Marcar todos como vistos</button>':'');
+}
+function admMarcarAvisosVistos(){
+  try{var v=JSON.parse(localStorage.getItem('moledo_eq_avisos_vistos')||'[]').concat(admAvisosNaoVistos().map(function(a){return a.id;}));localStorage.setItem('moledo_eq_avisos_vistos',JSON.stringify(v.slice(-200)));}catch(e){}
+  admBadge();admMostrar();
 }
