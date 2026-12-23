@@ -40,6 +40,15 @@ function prefixoMensagemAtendimento(r,c,etapa){
   return msg;
 }
 
+// v4.1: nomes dos serviços para o cliente, sem valor e sem "Abertura/Diagnóstico" separado
+function diagServicosCliente(d){
+  var l=[];
+  (d.itens||[]).forEach(function(it){var n=String(it&&it.nome||'').trim();if(n&&l.indexOf(n)===-1)l.push(n);});
+  if(d.avulso>0&&d.avulsoDesc&&l.indexOf(d.avulsoDesc)===-1)l.push(String(d.avulsoDesc).trim());
+  if(!l.length)l.push('Manutenção técnica');
+  return l;
+}
+
 function gerarMsgDiag(r,c){
   var d=r.diagnostico;if(!d)return'';
   var num='#'+String(r.numVisual).padStart(3,'0');
@@ -51,38 +60,10 @@ function gerarMsgDiag(r,c){
   if(d.descricao)msg+=l+'\n'+d.descricao+'\n';
   var temServicos=(d.itens&&d.itens.length)||(d.abertura>0)||(d.avulso>0)||(d.frete>0);
   if(temServicos){
-    msg+=L+'\n         📋 SERVIÇOS\n'+L+'\n';
-    // Abertura/Diagnóstico
-    if(d.abertura>0){
-      var na='Abertura/Diagnóst.';var va=fmtVal(d.abertura);var pa='';var ta=28-na.length-va.length;
-      for(var i=0;i<Math.max(1,ta);i++)pa+='.';
-      msg+=na+pa+va+'\n';
-    }
-    // Itens do catálogo
-    if(d.itens&&d.itens.length){
-      d.itens.forEach(function(it){
-        var n=it.nome.length>18?it.nome.substring(0,18)+'..':it.nome;
-        var v=fmtVal(it.preco);var p='';var tot=28-n.length-v.length;
-        for(var i=0;i<Math.max(1,tot);i++)p+='.';
-        msg+=n+p+v+'\n';
-      });
-    }
-    // Cobrança avulsa
-    if(d.avulso>0){
-      var nav=(d.avulsoDesc||'Cobrança avulsa');nav=nav.length>18?nav.substring(0,18)+'..':nav;
-      var vav=fmtVal(d.avulso);var pav='';var tav=28-nav.length-vav.length;
-      for(var i=0;i<Math.max(1,tav);i++)pav+='.';
-      msg+=nav+pav+vav+'\n';
-    }
-    // Frete
-    if(d.frete>0){
-      var nf='Frete/Entrega';var vf=fmtVal(d.frete);var pf='';var tf=28-nf.length-vf.length;
-      for(var i=0;i<Math.max(1,tf);i++)pf+='.';
-      msg+=nf+pf+vf+'\n';
-    }
-    msg+=l+'\n';
-    if(d.desconto>0)msg+='Desconto............-'+fmtVal(d.desconto)+'\n'+l+'\n';
-    msg+=L+'\nTOTAL...............'+fmtVal(d.total)+'\n'+L+'\n';
+    // v4.1: para o cliente vai um valor só (diagnóstico + serviço + frete juntos), sem separar
+    msg+=L+'\n         🔧 SERVIÇO\n'+L+'\n';
+    diagServicosCliente(d).forEach(function(n){msg+='• '+n+'\n';});
+    msg+=L+'\n*VALOR DO SERVIÇO: '+fmtVal(d.total)+'*\n'+L+'\n';
     msg+='💰 À vista (PIX/dinheiro): *'+fmtVal(d.avista)+'*\n';
     if(waParcela===0)msg+='💳 Cartão: sob consulta (até 8x)\n';
     else if(waParcela===-1)msg+='💳 Débito: *'+fmtVal(d.total*(1+TAXAS.debito))+'*\n';

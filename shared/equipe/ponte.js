@@ -159,6 +159,7 @@ async function equipeExecutar(l){
   var d;try{d=JSON.parse(l.dados);}catch(e){return;}
   if(!d||typeof d!=='object'||Array.isArray(d))return;
   if(l.tipo==='lote')return equipeAplicarLote(uid,tec,d);
+  if(l.tipo==='pegar')return equipePegarRobo(uid,tec,d);
   var campos=EQ_CAMPOS[l.tipo];
   // campo que a página do técnico não manda (ex.: preço, valor) = página mexida → bloqueia
   var estranho=!campos?l.tipo:Object.keys(d).find(function(k){return campos.indexOf(k)===-1;});
@@ -330,6 +331,27 @@ async function equipeAplicarLote(uid,tec,d){
   D.equipeAvisos=(D.equipeAvisos||[]).concat([{id:genId(),uid:uid,nome:nome,em:agora,linhas:linhas.slice(0,60)}]).slice(-60);
   saveDB();
   try{renderAll();}catch(e){}
+  equipePublicarAgendar();
+  equipeAvisosConferir();
+}
+
+// ── v4.1: técnico leu o QR de um robô que não estava com ele e pegou o serviço ──
+async function equipePegarRobo(uid,tec,d){
+  if(eqSoCampos(d,['roboId'])){await equipeBloquear(uid,'mandou um dado que o app não manda');return;}
+  var rid=eqTxt(d.roboId,40);if(!/^[A-Za-z0-9_-]{4,40}$/.test(rid))return;
+  var hora=Math.floor(Date.now()/3600000),chave=uid+':'+hora;
+  _eqUso[chave]=(_eqUso[chave]||0)+1;
+  if(_eqUso[chave]>EQ_LIM_HORA){await equipeBloquear(uid,'mais de '+EQ_LIM_HORA+' envios em uma hora');return;}
+  var D=window.DB,r=D.robos.find(function(x){return x.id===rid;});
+  if(!r||r._cancelado||(r.status!=='reparo'&&r.status!=='garantia'))return; // entregue/cancelado: não passa
+  var meus=Array.isArray(tec.dados.robos)?tec.dados.robos:[];
+  var c=D.clientes.find(function(x){return x.id===r.clienteId;});
+  var desc='#'+String(r.numVisual).padStart(3,'0')+' '+descricaoEquipamento(r)+' de '+(c?c.nome:'?');
+  if(meus.indexOf(rid)===-1){
+    try{var F=eqF();await F.updateDoc(F.doc(F.db,'acessos',uid),{robos:meus.concat([rid]).slice(-200)});}catch(e){console.log('pegar robo',e);return;}
+  }
+  D.equipeAvisos=(D.equipeAvisos||[]).concat([{id:genId(),uid:uid,nome:tec.nome,em:new Date().toISOString(),linhas:['🤚 Pegou o robô <b>'+esc(desc)+'</b> pelo QR']}]).slice(-60);
+  saveDB();
   equipePublicarAgendar();
   equipeAvisosConferir();
 }

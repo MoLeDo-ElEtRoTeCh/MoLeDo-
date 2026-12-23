@@ -28,16 +28,9 @@ function gerarOSHtml(r,c){
   h+='<table style="width:100%;border-collapse:collapse;margin-bottom:16px;">';
   h+='<thead><tr style="background:#007ea8;color:white;"><th style="padding:8px;text-align:left;">Serviço</th><th style="padding:8px;text-align:right;">Valor</th></tr></thead>';
   h+='<tbody>';
-  if(d.abertura>0)h+='<tr style="border-bottom:1px solid #eee;"><td style="padding:6px;">Abertura/Diagnóstico</td><td style="padding:6px;text-align:right;">'+fmtVal(d.abertura)+'</td></tr>';
-  if(d.itens&&d.itens.length)d.itens.forEach(function(it){h+='<tr style="border-bottom:1px solid #eee;"><td style="padding:6px;">'+esc(it.nome)+'</td><td style="padding:6px;text-align:right;">'+fmtVal(it.preco)+'</td></tr>';});
-  if(d.avulso>0)h+='<tr style="border-bottom:1px solid #eee;"><td style="padding:6px;">'+(d.avulsoDesc||'Cobrança avulsa')+'</td><td style="padding:6px;text-align:right;">'+fmtVal(d.avulso)+'</td></tr>';
-  if(d.frete>0)h+='<tr style="border-bottom:1px solid #eee;"><td style="padding:6px;">Frete/Entrega</td><td style="padding:6px;text-align:right;">'+fmtVal(d.frete)+'</td></tr>';
-  if(d.desconto>0){
-    var _sub=(d.abertura||0)+((d.itens||[]).reduce(function(a,it){return a+(it.preco||0);},0))+(d.avulso||0)+(d.frete||0);
-    h+='<tr style="border-bottom:1px solid #ddd;background:#fafafa;"><td style="padding:6px;"><b>Subtotal</b></td><td style="padding:6px;text-align:right;"><b>'+fmtVal(_sub)+'</b></td></tr>';
-    h+='<tr style="border-bottom:1px solid #eee;color:#cc0000;"><td style="padding:6px;"><b>Desconto</b></td><td style="padding:6px;text-align:right;"><b>-'+fmtVal(d.desconto)+'</b></td></tr>';
-  }
-  h+='<tr style="background:#f0f8ff;font-weight:900;font-size:15px;"><td style="padding:8px;">TOTAL</td><td style="padding:8px;text-align:right;color:#007ea8;">'+fmtVal(d.total)+'</td></tr>';
+  // v4.1: para o cliente, um valor só (sem separar diagnóstico, peças, frete e desconto)
+  diagServicosCliente(d).forEach(function(n){h+='<tr style="border-bottom:1px solid #eee;"><td style="padding:6px;">'+esc(n)+'</td><td style="padding:6px;text-align:right;"></td></tr>';});
+  h+='<tr style="background:#f0f8ff;font-weight:900;font-size:15px;"><td style="padding:8px;">VALOR DO SERVIÇO</td><td style="padding:8px;text-align:right;color:#007ea8;">'+fmtVal(d.total)+'</td></tr>';
   h+='</tbody></table>';
   // Pagamento e garantia
   h+='<div style="display:flex;gap:16px;margin-bottom:16px;font-size:12px;">';
@@ -113,7 +106,6 @@ function gerarOS(roboId,roboOverride){
         diagHtml+='<div style="margin-bottom:6px;padding:5px 6px;border:1px solid #e0e0e0;border-radius:4px;">';
         diagHtml+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">';
         diagHtml+='<span style="font-size:9.5px;font-weight:900;color:#007ea8;">'+esc(it.nome||'—')+'</span>';
-        diagHtml+='<span style="font-size:10px;font-weight:900;color:#007ea8;">'+fmtVal(it.preco||0)+'</span>';
         diagHtml+='</div>';
         if(cat){
           if(cat.diag)diagHtml+='<div style="font-size:8.5px;color:#333;margin-bottom:2px;"><b>Diagnóstico:</b> '+esc(cat.diag)+'</div>';
@@ -123,17 +115,10 @@ function gerarOS(roboId,roboOverride){
         diagHtml+='</div>';
       });
     }
-    // Tabela de valores
-    diagHtml+='<table style="width:100%;border-collapse:collapse;font-size:9px;margin-top:4px;">';
-    if(d.abertura>0)diagHtml+='<tr><td style="padding:2px 5px;">Abertura/Diagnóstico</td><td style="padding:2px 5px;text-align:right;">'+fmtVal(d.abertura)+'</td></tr>';
-    if(d.itens&&d.itens.length)d.itens.forEach(function(it){diagHtml+='<tr><td style="padding:2px 5px;">'+esc(it.nome||'—')+'</td><td style="padding:2px 5px;text-align:right;">'+fmtVal(it.preco||0)+'</td></tr>';});
-    if(d.avulso>0)diagHtml+='<tr><td style="padding:2px 5px;">'+esc(d.avulsoDesc||'Cobrança avulsa')+'</td><td style="padding:2px 5px;text-align:right;">'+fmtVal(d.avulso)+'</td></tr>';
-    if(d.frete>0)diagHtml+='<tr><td style="padding:2px 5px;">Frete/Entrega</td><td style="padding:2px 5px;text-align:right;">'+fmtVal(d.frete)+'</td></tr>';
-    if(d.desconto>0)diagHtml+='<tr style="color:#c00;"><td style="padding:2px 5px;">Desconto</td><td style="padding:2px 5px;text-align:right;">-'+fmtVal(d.desconto)+'</td></tr>';
-    diagHtml+='</table>';
+    // v4.1: sem tabela de valores separados; o cliente vê um valor só
     var valExib=cancelado?(d.abertura||200):(d.total||0);
     diagHtml+='<div style="text-align:right;font-weight:900;font-size:12px;color:'+(cancelado?'#c00':'#007ea8')+';margin-top:4px;padding-top:4px;border-top:2px solid '+(cancelado?'#c00':'#007ea8')+';">'+
-      (cancelado?'Diagnóstico: ':'TOTAL: ')+fmtVal(valExib)+'</div>';
+      (cancelado?'Diagnóstico: ':'VALOR DO SERVIÇO: ')+fmtVal(valExib)+'</div>';
     if(d.avista&&!cancelado)diagHtml+='<div style="text-align:right;font-size:9px;color:#555;margin-top:2px;">💰 À vista (PIX/dinheiro): '+fmtVal(d.avista)+'</div>';
     if(cancelado)diagHtml+='<div style="text-align:right;font-size:8px;color:#c00;">⚠️ Cancelado — cobra apenas o diagnóstico</div>';
   }

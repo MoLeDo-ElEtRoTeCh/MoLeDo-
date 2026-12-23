@@ -356,3 +356,29 @@ function admMarcarAvisosVistos(){
   try{var v=JSON.parse(localStorage.getItem('moledo_eq_avisos_vistos')||'[]').concat(admAvisosNaoVistos().map(function(a){return a.id;}));localStorage.setItem('moledo_eq_avisos_vistos',JSON.stringify(v.slice(-200)));}catch(e){}
   admBadge();admMostrar();
 }
+
+// ── v4.1: enviar o robô para o técnico direto do ☰ do robô (sem entrar no 🛡️) ──
+function abrirEnviarTecnico(roboId){
+  var r=(window.DB.robos||[]).find(function(x){return x.id===roboId;});if(!r)return;
+  var tecs=(_admContas||[]).filter(function(c){return c&&c.tipo==='tecnico'&&!c.bloqueado;});
+  var c=DB.clientes.find(function(x){return x.id===r.clienteId;});
+  var html='<div class="modal-title">👷 Enviar para técnico</div>'+
+    '<div class="est-dica">'+esc((c?c.nome:'?')+' · #'+String(r.numVisual).padStart(3,'0')+' '+descricaoEquipamento(r))+'</div>';
+  if(!tecs.length)html+='<div class="est-dica" style="margin-top:10px;">Nenhum técnico liberado ainda. Crie a conta pelo 🛡️ → 📲 QR Code.</div>';
+  tecs.forEach(function(t){
+    var tem=Array.isArray(t.robos)&&t.robos.indexOf(roboId)>-1;
+    html+='<button class="btn '+(tem?'btn-close':'btn-cyan')+'" style="width:100%;justify-content:flex-start;margin-top:8px;padding:12px 14px;" '+
+      (tem?'disabled':'onclick="enviarParaTecnico(\''+roboId+'\',\''+t.uid+'\')"')+'>👷 '+esc(t.nome||t.email||'Técnico')+(tem?' <span style="margin-left:auto;opacity:.8;">✔ já está com ele</span>':'')+'</button>';
+  });
+  html+='<div class="modal-actions"><button class="btn btn-close" onclick="closeModal()">Fechar</button></div>';
+  openModal(html);
+}
+async function enviarParaTecnico(roboId,uid){
+  var t=(_admContas||[]).find(function(x){return x.uid===uid;});if(!t)return;
+  var lista=Array.isArray(t.robos)?t.robos.slice():[];
+  if(lista.indexOf(roboId)===-1)lista.push(roboId);
+  try{
+    var F=admF();await F.updateDoc(F.doc(F.db,'acessos',uid),{robos:lista.slice(-200)});
+    closeModal();showToast('✅ Enviado para '+(t.nome||'o técnico')+'. Já aparece no app dele.',5000);
+  }catch(e){console.log('enviar tecnico',e);showToast('⚠️ Não enviou. Confira a internet e tente de novo.');}
+}

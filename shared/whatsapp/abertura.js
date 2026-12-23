@@ -42,13 +42,9 @@ function gerarOSSelecionadosWA(cId){
     var msg=L+'\n         📋 SERVIÇOS\n'+L+'\n';
     if(c.tipo==='vc'&&r.nomeClienteFinal)msg+=textoEquipamento('Robô: ',r,true)+num+' — '+String(descricaoEquipamento(r)||'—')+'\nVendedor: '+c.nome+'\nCliente: '+r.nomeClienteFinal+'\n'+l+'\n';
     else msg+=textoEquipamento('Robô: ',r,true)+num+' — '+String(descricaoEquipamento(r)||'—')+'\nCliente: '+nomeCliente+'\n'+l+'\n';
-    if(d.abertura>0){var na='Abertura/Diagnóst.';var va=fmtVal(d.abertura);var pa='';for(var i=0;i<Math.max(1,28-na.length-va.length);i++)pa+='.';msg+=na+pa+va+'\n';}
-    if(d.itens&&d.itens.length)d.itens.forEach(function(it){var n=it.nome.length>18?it.nome.substring(0,18)+'..':it.nome;var v=fmtVal(it.preco);var p='';for(var i=0;i<Math.max(1,28-n.length-v.length);i++)p+='.';msg+=n+p+v+'\n';});
-    if(d.avulso>0){var nav=(d.avulsoDesc||'Cobrança avulsa');nav=nav.length>18?nav.substring(0,18)+'..':nav;var vav=fmtVal(d.avulso);var pav='';for(var i=0;i<Math.max(1,28-nav.length-vav.length);i++)pav+='.';msg+=nav+pav+vav+'\n';}
-    if(d.frete>0){var nf='Frete/Entrega';var vf=fmtVal(d.frete);var pf='';for(var i=0;i<Math.max(1,28-nf.length-vf.length);i++)pf+='.';msg+=nf+pf+vf+'\n';}
-    msg+=l+'\n';
-    if(d.desconto>0)msg+='Desconto............-'+fmtVal(d.desconto)+'\n'+l+'\n';
-    msg+=L+'\nTOTAL...............'+fmtVal(d.total)+'\n'+L+'\n';
+    // v4.1: um valor só para o cliente
+    diagServicosCliente(d).forEach(function(n){msg+='• '+n+'\n';});
+    msg+=L+'\n*VALOR DO SERVIÇO: '+fmtVal(d.total)+'*\n'+L+'\n';
     msg+='💰 À vista: *'+fmtVal(d.avista||d.total)+'*\n';
     msg+='💳 Cartão: sob consulta (até 8x)\n';
     msg+=L+'\n🛡️ Garantia: 90 dias\n'+l+'\nMoLeDo ElEtRoTeCh';

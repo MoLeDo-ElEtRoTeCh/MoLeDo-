@@ -56,17 +56,63 @@ async function tecCarregar(){
   showToast(tecTemPendencia(est)?'📌 Você tem coisas para sincronizar: toque em 🔄 Sincronizar.':'✅ Seus serviços: '+window.DB.robos.length+' robô(s).',5000);
   tecCriarBotao();tecAtualizarBotao();
   tecConferirEnviado();
+  tecAbrirQR();
   // Quando o Luiz passar serviço novo, a lista atualiza sozinha (se não tiver nada esperando sincronizar)
   if(!_tecOuvindo){
     _tecOuvindo=F.onSnapshot(F.doc(F.db,'oficina',uid),function(s){
       if(!s.exists()||!_tecEstado)return;
       var c;try{c=JSON.parse(s.data().dados);}catch(e){return;}
-      if(tecTemPendencia(_tecEstado))return;
+      if(tecTemPendencia(_tecEstado)){tecJuntarNovos(c);return;}
       _tecEstado={base:tecMontarDB(c),db:tecMontarDB(c),enviado:_tecEstado.enviado};
       tecGravar(_tecEstado);window.DB=_tecEstado.db;
       try{window.renderAll();}catch(e){}
       tecAtualizarBotao();
+      if(_tecPegando&&_tecEstado.db.robos.some(function(x){return x.id===_tecPegando;})){var pid=_tecPegando;_tecPegando=null;showToast('✅ O robô já está na sua lista.',5000);try{openFichaRobo(pid);}catch(e){}}
     },function(e){console.log('tec ouvir',e);_tecOuvindo=null;});
+  }
+}
+
+// v4.1: com coisa esperando sincronizar, robô novo que o Luiz passou (ou que ele pegou pelo QR) entra sem apagar nada
+function tecJuntarNovos(c){
+  var novo=tecMontarDB(c),est=_tecEstado,mudou=false;
+  (novo.robos||[]).forEach(function(r){
+    if(est.base.robos.some(function(x){return x.id===r.id;})||est.db.robos.some(function(x){return x.id===r.id;}))return;
+    var cli=(novo.clientes||[]).find(function(x){return x.id===r.clienteId;});
+    if(cli&&!est.base.clientes.some(function(x){return x.id===cli.id;})){est.base.clientes.push(tecClonar(cli));}
+    if(cli&&!est.db.clientes.some(function(x){return x.id===cli.id;})){est.db.clientes.push(tecClonar(cli));}
+    est.base.robos.push(tecClonar(r));est.db.robos.push(tecClonar(r));mudou=true;
+  });
+  if(!mudou)return;
+  tecGravar(est);window.DB=est.db;
+  try{window.renderAll();}catch(e){}
+  tecAtualizarBotao();
+  if(_tecPegando&&est.db.robos.some(function(x){return x.id===_tecPegando;})){var id=_tecPegando;_tecPegando=null;showToast('✅ O robô já está na sua lista.',5000);try{openFichaRobo(id);}catch(e){}}
+}
+
+// ── v4.1: leu o QR de um robô ──
+var _tecPegando=null;
+function tecAbrirQR(){
+  var rid=window._qrRoboId;if(!rid)return;
+  window._qrRoboId=null;
+  rid=String(rid).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40);if(!rid)return;
+  if(window.DB.robos.some(function(x){return x.id===rid;})){try{openFichaRobo(rid);}catch(e){}return;}
+  window._tecQRId=rid;
+  openModal('<div class="modal-title">🤖 Robô do QR</div>'+
+    '<div style="font-size:15px;line-height:1.5;margin-bottom:14px;">Esse robô <b>não está na sua lista</b>.<br>Quer pegar ele para você?</div>'+
+    '<div class="est-dica">O Luiz recebe um aviso de que você pegou.</div>'+
+    '<div class="modal-actions"><button class="btn btn-close" onclick="closeModal()">Não</button>'+
+    '<button class="btn btn-primary" id="tec-pegar-btn" onclick="tecPegarRobo()">🤚 Sim, pegar</button></div>');
+}
+async function tecPegarRobo(){
+  var F=window._fb,uid=tecUid(),rid=window._tecQRId;if(!F||!uid||!rid)return;
+  var b=document.getElementById('tec-pegar-btn');if(b){b.disabled=true;b.textContent='Enviando...';}
+  try{
+    await F.setDoc(F.doc(F.db,'lancamentos',genId()+genId()),{por:uid,tipo:'pegar',em:Date.now(),dados:JSON.stringify({roboId:rid})});
+    _tecPegando=rid;closeModal();
+    showToast('✅ Pedido enviado. O robô aparece na sua lista em instantes (o app do Luiz precisa estar aberto).',9000);
+  }catch(e){
+    console.log('pegar',e);showToast('⚠️ Não consegui enviar. Confira a internet e tente de novo.',7000);
+    if(b){b.disabled=false;b.textContent='🤚 Sim, pegar';}
   }
 }
 

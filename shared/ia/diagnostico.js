@@ -1,6 +1,6 @@
 function abrirIADiag(){
   openModal('<div class="modal-title">✨ Assistente de Diagnóstico</div>'+
-    '<div style="font-size:13px;color:var(--text2);margin-bottom:12px;">Descreva o que encontrou e o que vai fazer. A IA monta a descrição técnica e sugere o item e valor.</div>'+
+    '<div style="font-size:13px;color:var(--text2);margin-bottom:12px;">Fale o que encontrou, o que fez e o valor. A IA escreve curto e direto, com um valor só.</div>'+
     '<div class="form-group"><label class="form-label">🎙️ O que você encontrou e vai fazer?</label>'+
     '<textarea id="ia-diag-input" class="form-input" style="min-height:100px;" placeholder="Ex: o robô não ligava por causa de um CI de 5 pernas que estava com falha na linha de carga. Vou trocar o CI e fazer soldagem SMD. Vou cobrar 600 reais."></textarea></div>'+
     '<div id="ia-diag-result" style="display:none;margin-top:8px;"></div>'+
@@ -17,27 +17,27 @@ function processarIADiag(){
   btn.textContent='⏳ Processando...';btn.disabled=true;
   var catalogoAtivo=DB.catalogo.filter(function(x){return x.ativo!==false;});
   var catalogoJson=JSON.stringify(catalogoAtivo.map(function(x){return{id:x.id,nome:x.nome,cat:x.cat,valor:x.valor||0};}));
-  var sysPrompt='Você é o assistente técnico de diagnóstico da MoLeDo ElEtRoTeCh, especializado em robôs aspiradores. '
-  +'Sua função é transformar a fala informal do técnico em um laudo profissional, claro para o cliente e tecnicamente correto. '
-  +'Retorne APENAS JSON válido, sem markdown, sem comentários e sem texto fora do JSON. '
-  +'Formato EXATO: {"descricao":"...","acaoNecessaria":"...","observacao":"...","itens":[{"catalogoId":null,"nome":"...","preco":0}]}. '
-  +'PADRÃO DE ESCRITA: '
-  +'A) DESCRIÇÃO/DIAGNÓSTICO: informe somente o defeito encontrado, o sintoma, o componente envolvido e de forma curta a função desse componente no robô. Não misture o reparo com o diagnóstico. Use 2 a 4 frases. '
-  +'B) AÇÃO NECESSÁRIA: informe somente o que foi feito ou o que precisa ser feito para corrigir. Se o técnico disser que já executou o serviço, escreva no passado: "foi realizada", "foi substituído", "foram efetuados testes". Se ainda será feito, escreva como ação necessária/futura. Use 1 a 3 frases. '
-  +'C) OBSERVAÇÃO: use somente quando houver informação adicional realmente relevante ao cliente, como montagem incorreta de fábrica, peça já danificada anteriormente, limitação de teste ou recomendação. Caso contrário use string vazia. '
-  +'D) ITENS: nomes curtos, profissionais e claros para cobrança, como "Substituição da bomba de esgoto", "Limpeza detalhada", "Substituição do sensor LDS". '
-  +'REGRAS OBRIGATÓRIAS: '
-  +'1. NUNCA invente defeito, causa, teste, peça, serviço, quantidade ou valor que o técnico não informou. '
-  +'2. NUNCA coloque preço dentro de descricao, acaoNecessaria ou observacao. Preços ficam somente em itens. '
-  +'3. Se o técnico citar um único valor para todo o serviço, crie apenas UM item correspondente ao serviço principal, sem dividir o valor. '
-  +'4. Se citar vários valores distintos, crie um item separado para cada valor e preserve exatamente cada valor informado. '
-  +'5. Se o técnico disser "cada peça custa X" e houver N unidades, X é o preço por unidade; não divida X por N. '
-  +'6. Se nenhum valor for citado, retorne itens como array vazio []. Nunca use preços do catálogo para inventar cobrança. '
-  +'7. Explique componentes de forma curta e útil. Exemplos: LDS = sensor a laser usado no mapeamento e navegação; CI = Circuito Integrado; SMD = componente de montagem superficial; flat = cabo flexível de comunicação; FB = Ferrite Bead, componente de filtragem de ruído elétrico. '
-  +'8. Evite repetição de expressões como "foi constatado", "foi identificado" e "foi realizado". Escreva de forma natural e profissional. '
-  +'9. Preserve nomes técnicos citados pelo técnico, corrigindo apenas erros evidentes de escrita quando o contexto for inequívoco. '
-  +'10. Use o catálogo abaixo apenas como referência de nomenclatura. SEMPRE coloque catalogoId como null para os itens gerados pela IA. '
-  +'Catálogo de referência (nomes e preços típicos — NÃO use preços se o técnico não citar valor): '+catalogoJson;
+  // v4.1: laudo curto e direto para o cliente, com um item só (o cliente vê um valor só)
+  var sysPrompt='Você é o assistente de diagnóstico da MoLeDo ElEtRoTeCh, assistência técnica de robôs aspiradores. '
+  +'Transforme a fala informal do técnico em um laudo CURTO, DIRETO e PROFISSIONAL para o cliente. '
+  +'Retorne APENAS JSON válido, sem markdown e sem texto fora do JSON. '
+  +'Formato EXATO: {"descricao":"...","acaoNecessaria":"...","observacao":"","itens":[{"catalogoId":null,"nome":"...","preco":0}]}. '
+  +'COMO ESCREVER: '
+  +'A) DESCRIÇÃO: 1 ou 2 frases curtas. Diga o defeito e o sistema afetado em linguagem simples (ex.: "sistema de tração", "placa de controle", "sistema de carga", "sistema de sucção", "navegação"). '
+  +'Não explique componente por componente, não use siglas técnicas (CI, SMD, FB, flat, LDS) e não conte passo a passo. '
+  +'B) AÇÃO NECESSÁRIA: 1 frase curta e firme, tratando como serviço completo: "manutenção", "reparo", "substituição", "revisão", "ajustes e testes de funcionamento". '
+  +'Se o técnico disse que já fez, escreva no passado; se ainda vai fazer, no futuro. '
+  +'Ex.: o técnico diz "troquei a roda" → "Foi realizada a manutenção do sistema de tração, com substituição da roda, ajustes e testes de funcionamento." '
+  +'C) OBSERVAÇÃO: quase sempre string vazia. Só preencha se o técnico pedir um aviso ao cliente. '
+  +'D) ITENS: SEMPRE no máximo UM item, com nome curto e forte de serviço (ex.: "Manutenção e reparo do sistema de tração", "Reparo da placa de controle", "Manutenção completa"). '
+  +'O preço desse item é a SOMA dos valores de serviço/peça que o técnico falar (ex.: "300 da roda mais 150 da placa" → 450). '
+  +'Valor de DIAGNÓSTICO ou ABERTURA NÃO entra no item, porque o app já soma a abertura sozinho (ex.: "diagnóstico 200 mais 300 do serviço" → item 300). Se não falar valor, use itens []. '
+  +'REGRAS: '
+  +'1. Nunca diga que uma peça foi trocada ou que um serviço foi feito se o técnico não falou disso. Pode valorizar o trabalho com palavras gerais (manutenção, reparo, revisão, ajustes, testes), mas sem citar peça ou reparo que não aconteceu. '
+  +'2. Nunca coloque preço no texto da descrição, ação ou observação. '
+  +'3. Nunca use preço do catálogo se o técnico não falou valor. catalogoId sempre null. '
+  +'4. Escreva natural, sem repetir "foi constatado/foi identificado". '
+  +'Catálogo só como referência de nomes: '+catalogoJson;
   chamarWorkerIA({
       system:sysPrompt,
       input:input
