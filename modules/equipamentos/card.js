@@ -22,7 +22,11 @@ function renderRoboCard(r,showEntregue){
   var waHtml=msgs.length?'<div class="wa-last">💬 Último envio: '+fmtData(msgs[msgs.length-1].data)+' — '+(WA_LABELS[msgs[msgs.length-1].tipo]||msgs[msgs.length-1].tipo)+'</div>':'';
   var diagHtml=r.diagnostico?'<div class="diag-badge">💊 Diagnóstico: '+fmtVal(r.diagnostico.total)+' · '+fmtData(r.diagnostico.data)+'</div>':'';
   // v4.0: diagnóstico feito pelo funcionário (o Luiz põe o valor)
-  if(r.diagnosticoTecnico&&window.MOLEDO_PERFIL!=='tecnico')diagHtml+='<div class="diag-badge" style="border-color:rgba(255,170,0,.5);color:#ffc04d;cursor:pointer;" onclick="event.stopPropagation();abrirDiagnostico(\''+r.id+'\')">👷 Diagnóstico feito por '+esc(r.diagnosticoTecnico.por||'funcionário')+(r.diagnostico?'':' · falta pôr o valor')+'</div>';
+  // v4.2: ❌ = ainda não conferido por você · ✅ = você refez/salvou o diagnóstico
+  if(r.diagnosticoTecnico&&window.MOLEDO_PERFIL!=='tecnico'){
+    var _ok=!!r.diagnosticoTecnico.conferido;
+    diagHtml+='<div class="diag-badge" style="border-color:'+(_ok?'rgba(0,200,120,.55)':'rgba(255,170,0,.5)')+';color:'+(_ok?'#00d68f':'#ffc04d')+';cursor:pointer;" onclick="event.stopPropagation();abrirDiagnostico(\''+r.id+'\')">👷 '+esc(r.diagnosticoTecnico.por||'Funcionário')+' fez diagnóstico '+(_ok?'✅':'❌')+'</div>';
+  }
   var cobrancaHtml=typeof indicadorCobrancaAtendimento==='function'&&indicadorCobrancaAtendimento(r)?'<div style="font-size:12px;color:var(--yellow);margin:5px 0;">'+indicadorCobrancaAtendimento(r)+'</div>':'';
   // MELHORIA 1: cor de fundo suave no contador de dias
   var diasCorBg='';

@@ -10,7 +10,7 @@ var SINAL_URL = 'https://moledo-secretaria.moledoeletrotech.workers.dev/sinal';
 // v3.20: o nome da cópia muda a cada versão. Ao chegar versão nova, a cópia antiga é apagada inteira,
 // para nunca misturar tela nova com arquivo velho (foi o erro do bloco de nota na 3.19).
 // Ao subir versão, troque também este número.
-var CACHE_APP = 'moledo-app-v4.1';
+var CACHE_APP = 'moledo-app-v4.2';
 
 // Busca na internet conferindo com o GitHub (sem usar arquivo velho do navegador; se não mudou, vem rápido).
 function buscarFresco(req, url) {

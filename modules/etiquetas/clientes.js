@@ -40,6 +40,27 @@ function prepararEtiquetaCliente(roboId){
   showToast('🏷️ Etiqueta selecionada. Confira e imprima quando desejar.');
 }
 
+// v4.2: manda a etiqueta Zebra de um robô direto da ficha (ou depois do diagnóstico)
+function enviarEtiquetaRobo(roboId){
+  var r=DB.robos.find(function(x){return x.id===roboId;});if(!r)return;
+  if(r.status!=='reparo'&&r.status!=='garantia'){showToast('⚠️ Só dá etiqueta de robô em reparo ou garantia.');return;}
+  if(zebraLerPendente()||zebraLerLote()||zebraActionLocked){showToast('⚠️ Aguarde a impressão atual.');return;}
+  closeModal();
+  etqCopias[roboId]=1;
+  switchTab('etiqueta');
+  imprimirUma(roboId);
+  showToast('🏷️ Etiqueta enviada para a Zebra. Lembre de colar no robô!',6000);
+}
+
+function oferecerEtiquetaDepoisDiag(roboId){
+  var r=DB.robos.find(function(x){return x.id===roboId;});if(!r||(r.status!=='reparo'&&r.status!=='garantia'))return;
+  openModal('<div class="modal-title">💊 Diagnóstico salvo</div>'+
+    '<div style="font-size:14px;color:var(--text2);line-height:1.5;margin-bottom:6px;">'+esc('#'+String(r.numVisual).padStart(3,'0')+' · '+(descricaoEquipamento(r)||'—'))+'</div>'+
+    '<div style="font-size:15px;line-height:1.5;">Quer mandar a etiqueta agora? Assim você já cola no robô para a garantia.</div>'+
+    '<div class="modal-actions"><button class="btn btn-close" onclick="closeModal()">Agora não</button>'+
+    '<button class="btn btn-primary" onclick="enviarEtiquetaRobo(\''+roboId+'\')">🏷️ Enviar etiqueta</button></div>');
+}
+
 function prepararTodasEtiquetasCliente(clienteId){
   var robos=DB.robos.filter(function(r){return r.clienteId===clienteId&&r.status==='reparo';});
   etqSel=[];

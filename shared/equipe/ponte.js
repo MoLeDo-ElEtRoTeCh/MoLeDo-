@@ -218,7 +218,7 @@ function equipeDiagTecnicoHTML(r){
   var d=r&&r.diagnosticoTecnico;if(!d)return '';
   var dt=String(d.em||'').slice(0,10);
   return '<div class="eq-diag-tec">'+
-    '<div class="section-title">🔧 Diagnóstico do técnico — '+esc(d.por||'')+(dt?' · '+fmtData(dt):'')+'</div>'+
+    '<div class="section-title">🔧 Diagnóstico do técnico — '+esc(d.por||'')+(dt?' · '+fmtData(dt):'')+' '+(d.conferido?'✅':'❌')+'</div>'+
     (d.descricao?'<div class="eq-diag-txt">'+esc(d.descricao)+'</div>':'')+
     (d.itens&&d.itens.length?'<div class="eq-diag-itens">'+d.itens.map(function(x){return '• '+esc(x);}).join('<br>')+'</div>':'')+
     '<button type="button" class="eq-diag-btn" onclick="equipeUsarDiagNaIA(\''+r.id+'\')">✨ Mandar para a IA (você fala os valores)</button>'+

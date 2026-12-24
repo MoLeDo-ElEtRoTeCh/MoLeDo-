@@ -152,6 +152,8 @@ function persistirDiagnostico(){
   var ultimo=r.historicoDiagnosticos[r.historicoDiagnosticos.length-1];
   if(!ultimo||JSON.stringify(Object.assign({},ultimo,{salvoEm:undefined}))!==JSON.stringify(Object.assign({},snap,{salvoEm:undefined})))r.historicoDiagnosticos.push(snap);
   r.diagnosticoSalvo=true;
+  // v4.2: o Luiz refez/conferiu o diagnóstico do funcionário → a marquinha vira ✅
+  if(window.MOLEDO_PERFIL!=='tecnico'&&r.diagnosticoTecnico)r.diagnosticoTecnico.conferido=true;
   saveDB();renderBadges();renderAll();
   if(fichaClienteId)refreshFichaContent();
   if(currentTab==='diagnostico')renderDiagnosticoLista();
@@ -162,6 +164,8 @@ function salvarDiagnostico(){
   var salvo=persistirDiagnostico();if(!salvo)return false;
   fecharDiagnostico();
   showToast('💊 Diagnóstico salvo!');
+  // v4.2: já oferece mandar a etiqueta (lembra de colar no robô para a garantia)
+  if(window.MOLEDO_PERFIL!=='tecnico'&&typeof oferecerEtiquetaDepoisDiag==='function'&&salvo.id)setTimeout(function(){oferecerEtiquetaDepoisDiag(salvo.id);},350);
   return true;
 }
 

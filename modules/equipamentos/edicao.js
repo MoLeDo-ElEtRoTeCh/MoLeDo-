@@ -12,7 +12,12 @@ function editarRobo(roboId){
     '<input id="er-sn-camera" type="file" accept="image/*" capture="environment" style="display:none;" onchange="processarFotoSNParaCampo(this,\'er-sn\',\'er-nosn\')">'+
     '<button type="button" class="btn btn-cyan" onclick="document.getElementById(\'er-sn-camera\').click()" style="white-space:nowrap;padding:9px 10px;">📷 Ler</button></div>'+
     '<div class="checkbox-row" style="margin-top:6px"><input type="checkbox" id="er-nosn"'+(isSC?' checked':'')+' onchange="var s=document.getElementById(\'er-sn\');if(this.checked){s.value=\'\';s.disabled=true;}else s.disabled=false;"><label for="er-nosn">Sem código/SN visível</label></div></div>'+
-    (equipamentoEhOutro(r)?'<div class="form-group"><label class="form-label">Tipo / nome do equipamento *</label><input id="er-outro" class="form-input" value="'+esc(r.nomeTipoEquipamento||'')+'"></div>':'')+
+    (equipamentoEhOutro(r)?'<div class="form-group"><label class="form-label">Tipo / nome do equipamento *</label><input id="er-outro" class="form-input" value="'+esc(r.nomeTipoEquipamento||'')+'"></div>':
+      // v4.2: dá para trocar o tipo de entrada (robô + base, robô + estação...) depois do cadastro
+      '<div class="form-group"><label class="form-label">Tipo de entrada</label><select id="er-tipo-equip" class="form-input">'+
+      [['robo','🤖 Somente robô'],['robo_base','🤖 + 🔌 Robô + base'],['robo_estacao','🤖 + 🏠 Robô + estação'],['placa_robo','🔧 Somente placa do robô'],['placa_estacao','🔧 Somente placa da estação']].map(function(o){
+        return '<option value="'+o[0]+'"'+((r.tipoEquipamento||'robo')===o[0]?' selected':'')+'>'+o[1]+'</option>';
+      }).join('')+'</select></div>')+
     '<div class="form-group"><label class="form-label">Modelo</label><input id="er-modelo" class="form-input" type="text" value="'+(r.modelo==='—'?'':esc(r.modelo))+'"></div>'+
     '<div class="form-group"><label class="form-label">Voltagem</label>'+buildVoltBtns('er',r.voltagem||'—')+'</div>'+
     '<div class="form-group"><label class="form-label">Data de Entrada</label><input id="er-data" class="form-input" type="date" value="'+r.dataEntrada+'"></div>'+
@@ -30,6 +35,8 @@ function salvarEdicaoRobo(roboId){
   var obs=document.getElementById('er-obs').value.trim();
   if(!sn&&!noSn){alert('Informe o Código/SN.');return;}if(!data){alert('Informe a data.');return;}
   if(equipamentoEhOutro(r)){var tipo=document.getElementById('er-outro').value.trim();if(!tipo){alert('Informe o tipo/nome do equipamento.');return;}r.nomeTipoEquipamento=tipo;}
+  var erTipo=document.getElementById('er-tipo-equip');
+  if(erTipo&&['robo','robo_base','robo_estacao','placa_robo','placa_estacao'].indexOf(erTipo.value)!==-1)r.tipoEquipamento=erTipo.value;
   var defeitos=[];document.querySelectorAll('#modal-box .defect-btn.sel').forEach(function(b){defeitos.push(b.textContent.trim());});
   r.sn=noSn?'SEM CÓDIGO':sn;r.modelo=modelo||'—';r.voltagem=getVolt('er');r.dataEntrada=data;r.defeitos=defeitos;r.obs=obs;
   var erCF=document.getElementById('er-cliente-final');

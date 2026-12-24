@@ -9,7 +9,13 @@ function abrirIACadastro(){
 function processarIACadastro(){
   var el=document.getElementById('ia-cad-input'),texto=el?el.value.trim():'';if(!texto){showToast('⚠️ Fale ou digite os dados primeiro.');return;}
   var defeitos=(DB.defeitosCI||[]).filter(function(x){return x.ativo!==false;}).map(function(x){return x.nome;});
-  var system='Extraia dados para preencher um cadastro de assistência técnica. Retorne APENAS JSON válido, sem markdown, neste formato: {"nomeCliente":"","whatsapp":"","tipoCliente":"cf","quantidade":1,"robos":[{"tipoEquipamento":"robo","sn":"","semSN":false,"modelo":"","voltagem":"—","defeitos":[],"observacao":"","observacaoInterna":"","outraAssistencia":false}]}. Valores permitidos: tipoCliente cf, vd ou vc. tipoEquipamento: robo, robo_base, robo_estacao, placa_robo, placa_estacao. voltagem: 110V, 220V, BIVOLT ou —. Use somente fatos falados. Não invente. Para defeitos, selecione somente nomes da lista quando houver correspondência clara; informação incerta fica em observacao. Lista de defeitos: '+JSON.stringify(defeitos);
+  // v4.2: a IA recebe a data de hoje para entender "ontem", "segunda", "dia 20"...
+  var hojeISO=todayISO(),hojeDia=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'][new Date(hojeISO+'T12:00:00').getDay()];
+  var system='Hoje é '+hojeISO+' ('+hojeDia+'). '
+  +'REGRAS EXTRAS: '
+  +'(1) dataEntrada = dia em que o cliente entregou/deixou o equipamento na loja, no formato AAAA-MM-DD. Entenda "hoje", "ontem", "anteontem", dia da semana ("segunda", "na sexta") = o mais recente que já passou, e "dia 20" = esse dia no mês atual (ou no mês anterior se ainda não chegou). Se não falar data, deixe "". '
+  +'(2) tipoEquipamento: se falar "base", "base de carregamento", "carregador/dock" junto do robô → robo_base. Se falar "estação", "estação de limpeza", "base autoesvaziante", "estação com reservatório" → robo_estacao. "Só a placa do robô" → placa_robo; "só a placa da estação" → placa_estacao. Sem nada disso → robo. '
+  +'Extraia dados para preencher um cadastro de assistência técnica. Retorne APENAS JSON válido, sem markdown, neste formato: {"nomeCliente":"","whatsapp":"","tipoCliente":"cf","dataEntrada":"","quantidade":1,"robos":[{"tipoEquipamento":"robo","sn":"","semSN":false,"modelo":"","voltagem":"—","defeitos":[],"observacao":"","observacaoInterna":"","outraAssistencia":false}]}. Valores permitidos: tipoCliente cf, vd ou vc. tipoEquipamento: robo, robo_base, robo_estacao, placa_robo, placa_estacao. voltagem: 110V, 220V, BIVOLT ou —. Use somente fatos falados. Não invente. Para defeitos, selecione somente nomes da lista quando houver correspondência clara; informação incerta fica em observacao. Lista de defeitos: '+JSON.stringify(defeitos);
   var st=document.getElementById('ia-cad-status');if(st)st.textContent='⏳ Interpretando cadastro...';
   chamarWorkerIA({system:system,input:texto})
   .then(async function(r){var raw=await r.text();if(!r.ok)throw new Error(raw.substring(0,220));try{var d=JSON.parse(raw);return d.text||raw;}catch(e){return raw;}})
@@ -25,6 +31,8 @@ function aplicarIACadastro(d){
   if(d.tipoCliente&&['cf','vd','vc'].indexOf(d.tipoCliente)!==-1)setTipoCliente(d.tipoCliente);
   if(d.nomeCliente)document.getElementById('ci-nome').value=d.nomeCliente;
   if(d.whatsapp)document.getElementById('ci-wa').value=String(d.whatsapp).replace(/\D/g,'');
+  // v4.2: data de entrada falada (só aceita data real, não no futuro)
+  if(d.dataEntrada&&/^\d{4}-\d{2}-\d{2}$/.test(d.dataEntrada)&&d.dataEntrada<=todayISO()&&!isNaN(new Date(d.dataEntrada+'T12:00:00'))){var cd=document.getElementById('ci-data');if(cd)cd.value=d.dataEntrada;}
   robos.slice(0,ciQty).forEach(function(x,i){var n=i+1;x=x||{};
     var tp=document.getElementById('ci-tipo-equip-'+n);if(tp&&['robo','robo_base','robo_estacao','placa_robo','placa_estacao'].indexOf(x.tipoEquipamento)!==-1)tp.value=x.tipoEquipamento;
     var sn=document.getElementById('ci-sn-'+n),nosn=document.getElementById('ci-nosn-'+n);if(x.semSN){nosn.checked=true;sn.value='';sn.disabled=true;}else if(x.sn){sn.value=limparSN(x.sn);}
